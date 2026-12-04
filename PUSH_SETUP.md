@@ -19,7 +19,7 @@ App gửi thông báo tới điện thoại / iPad / máy tính kể cả khi kh
 
 Cần gói Firebase Blaze (đã có). Chi phí gần như 0 đ (nằm trong mức miễn phí của Cloud Functions).
 
-1. Cài **Node.js 20 LTS** từ https://nodejs.org
+1. Cài **Node.js 22 LTS** (chọn v22.x LTS, bấm "Windows Installer (.msi)") từ https://nodejs.org
 2. Mở **PowerShell** (Windows) hoặc **Terminal** (Mac / VPS Ubuntu), chạy lần lượt:
 
 ```
