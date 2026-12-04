@@ -1,0 +1,12 @@
+{
+  "name": "drshockvn-push",
+  "description": "Gửi thông báo đẩy (Web Push) cho app Dr.ShockVN",
+  "private": true,
+  "main": "index.js",
+  "engines": { "node": "20" },
+  "dependencies": {
+    "firebase-admin": "^12.7.0",
+    "firebase-functions": "^6.1.1",
+    "web-push": "^3.6.7"
+  }
+}

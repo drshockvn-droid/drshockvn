@@ -147,6 +147,25 @@
             ".write": "auth != null && root.child('roles').child(auth.uid).val() === 'ketoan' && !data.exists() && newData.exists()"
           }
         }
+      },
+      "pushConfig": {
+        ".read": "auth != null && root.child('roles').child(auth.uid).exists()",
+        "request": {
+          ".write": "auth != null && root.child('roles').child(auth.uid).exists()",
+          ".validate": "newData.isNumber()"
+        }
+      },
+      "pushTokens": {
+        "$key": {
+          ".write": "auth != null && root.child('roles').child(auth.uid).exists() && (newData.exists() ? newData.child('uid').val() === auth.uid : data.child('uid').val() === auth.uid)",
+          ".validate": "newData.hasChildren(['uid', 'sub', 'dev'])"
+        }
+      },
+      "pushEvents": {
+        "$id": {
+          ".write": "auth != null && root.child('roles').child(auth.uid).exists() && !data.exists() && newData.exists()",
+          ".validate": "newData.hasChildren(['type', 'title', 'dev']) && newData.child('type').isString()"
+        }
       }
     }
   }
