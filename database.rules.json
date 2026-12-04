@@ -164,7 +164,7 @@
       "pushEvents": {
         "$id": {
           ".write": "auth != null && root.child('roles').child(auth.uid).exists() && !data.exists() && newData.exists()",
-          ".validate": "newData.hasChildren(['title', 'dev'])"
+          ".validate": "newData.hasChildren(['type', 'title', 'dev']) && newData.child('type').isString()"
         }
       }
     }

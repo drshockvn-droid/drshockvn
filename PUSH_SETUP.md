@@ -4,10 +4,16 @@ App gửi thông báo tới điện thoại / iPad / máy tính kể cả khi kh
 
 | Tin | Ai nhận |
 |---|---|
-| 🧾 Đơn mới (bill vừa lưu) | Chủ Xưởng, Quản lý kho, Kế toán (trừ máy vừa lập bill) |
-| 🔔 Thông báo chung (nhập hàng…) | Mọi vai trò (trừ máy vừa tạo) |
-| 🧾 Đơn Zalo đại lý chốt | Chủ Xưởng |
-| 📞 Khách lẻ Zalo để lại SĐT | Chủ Xưởng |
+| Loại tin | Chủ Xưởng | Quản lý kho | Kế toán | Kỹ thuật viên |
+|---|:-:|:-:|:-:|:-:|
+| 🧾 Đơn mới (có tổng tiền) | ✔ | ✔ | ✔ | — |
+| 🔔 Nhập hàng mới (không có giá) | ✔ | ✔ | ✔ | ✔ |
+| 🧾 Đơn Zalo đại lý chốt | ✔ | — | — | — |
+| 📞 Khách lẻ Zalo để lại SĐT | ✔ | — | — | — |
+
+- Máy vừa tạo tin không bị báo lại.
+- Vai trò lấy trực tiếp từ mục Phân quyền (`/roles`) trên máy chủ: đổi vai trò cho ai thì tin nhận theo vai trò mới ngay.
+- Bảng phân loại nằm ở `ROUTES` trong `functions/index.js` (và `PUSH_ROUTES_TEXT` trong `index.html` để hiện cho người dùng).
 
 ## 1. Cài máy chủ gửi tin (làm 1 lần, trên máy tính hoặc VPS)
 
