@@ -17,7 +17,7 @@ Sau khi deploy, đăng nhập bằng tài khoản Chủ Xưởng. App tự tạo
 Tab **Nhân sự** > **+ Thêm Nhân Viên**: nhập tên, vai trò, email, mật khẩu ban đầu (≥ 8 ký tự). Nhân viên dùng nút "Quên mật khẩu?" ở màn hình đăng nhập để tự đặt lại. Xóa hồ sơ PIN cũ (hiển thị chữ đỏ) sau khi đã tạo tài khoản mới.
 
 ## 5. Áp dụng Rules (SAU khi bước 2-4 xong)
-Realtime Database > Rules > dán nội dung `database.rules.json` > **Publish**. Từ lúc này người chưa đăng nhập không đọc/ghi được gì. Máy nào còn mở bản app cũ sẽ ngừng đồng bộ cho tới khi tải lại.
+Làm theo từng bước trong **`HUONG_DAN_KHOA_FIREBASE.md`** (sao lưu, kiểm tra `roles`, dán Rules, Publish, kiểm tra sau Publish, cách quay lại nếu có sự cố). Từ lúc Publish, người chưa đăng nhập không đọc/ghi được gì (trừ tra cứu bảo hành). Máy nào còn mở bản app cũ sẽ ngừng đồng bộ cho tới khi tải lại.
 
 ## 6. Làm thêm
 - Xuất backup rồi **xóa nhánh cũ `drshock_garage_data`** nếu không còn dùng.
@@ -26,13 +26,6 @@ Realtime Database > Rules > dán nội dung `database.rules.json` > **Publish**.
 - Đăng xuất khỏi máy dùng chung. Thu hồi nhân viên nghỉ việc: xóa ở tab Nhân sự (thu hồi quyền ngay) rồi xóa tài khoản trong Authentication.
 
 ## Phân quyền trong rules
-| Dữ liệu | Đọc | Ghi |
-|---|---|---|
-| kho, hóa đơn, nhật ký kho, meta | mọi nhân viên | mọi nhân viên (tech lập bill phải trừ kho) |
-| phiếu nhập, ảnh sản phẩm, thông báo | mọi nhân viên | admin, stock |
-| nhân sự, hồ sơ garage, cấu hình AI | mọi nhân viên | admin |
-| tài chính | admin | admin |
-| danh bạ khách cũ (`garage/customers`) | mọi nhân viên | admin |
-| `roles` | chính mình / admin | admin |
+Bảng đầy đủ (gồm Kế toán, công nợ, Zalo, thông báo đẩy) ở cuối `HUONG_DAN_KHOA_FIREBASE.md`. Bộ kiểm tra tự động: `tests/rules`.
 
 Lưu ý: `garage/aiConfig` chứa API key AI mà mọi nhân viên đọc được (app cần để dùng trợ lý). Nên đổi sang gọi AI qua Cloud Function về sau.
