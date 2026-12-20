@@ -503,7 +503,7 @@
               <span class="text-xs font-bold text-orange-400 uppercase tracking-wider flex items-center gap-1.5 mr-1"><i class="fa-solid fa-chart-simple"></i>Tổng quan kho</span>
               <span id="inv-sum-value" class="text-[11px] px-2 py-0.5 rounded-lg bg-emerald-950/70 text-emerald-300 border border-emerald-500/30 font-semibold"></span>
               <span id="inv-sum-qty" class="text-[11px] px-2 py-0.5 rounded-lg bg-sky-950/70 text-sky-300 border border-sky-500/30 font-semibold"></span>
-              <span id="inv-sum-alert" class="text-[11px] px-2 py-0.5 rounded-lg bg-red-950/60 text-red-300 border border-red-500/30 font-semibold"></span>
+              <span id="inv-sum-alert" role="button" tabindex="0" title="Bấm để xem danh sách hàng sắp hết" onclick="event.stopPropagation(); openLowStockModal('all')" class="cursor-pointer hover:bg-red-900/60 text-[11px] px-2 py-0.5 rounded-lg bg-red-950/60 text-red-300 border border-red-500/30 font-semibold"></span>
               <span id="inv-sum-flow" class="hidden lg:inline text-[11px] px-2 py-0.5 rounded-lg bg-gray-900 text-gray-300 border border-gray-700"></span>
             </span>
             <span class="flex items-center gap-1.5 shrink-0 text-[10px] text-gray-400">
@@ -541,8 +541,8 @@
                 <div id="stat-total-stock-qty" class="text-lg sm:text-2xl font-black text-sky-400 font-mono">0</div>
               </div>
               <div class="mt-2 pt-2 border-t border-gray-700/60 flex items-center justify-between text-[11px]">
-                <span class="text-gray-400">Hết hàng: <strong id="stat-out-of-stock" class="text-red-400 font-bold font-mono">0</strong></span>
-                <span class="text-amber-400">Sắp hết (≤ 2): <strong id="stat-low-stock" class="font-bold font-mono">0</strong></span>
+                <button type="button" onclick="openLowStockModal('out')" class="text-gray-400 hover:underline" title="Xem danh sách hết hàng">Hết hàng: <strong id="stat-out-of-stock" class="text-red-400 font-bold font-mono">0</strong></button>
+                <button type="button" onclick="openLowStockModal('low')" class="text-amber-400 hover:underline" title="Xem danh sách hàng sắp hết">Sắp hết (≤ mức tối thiểu): <strong id="stat-low-stock" class="font-bold font-mono">0</strong> <i class="fa-solid fa-list text-[9px]"></i></button>
               </div>
             </div>
 
@@ -1326,6 +1326,14 @@ Gầm: 6 tháng hoặc 10.000 km
           <input type="text" id="inv-stock-reason" placeholder="Lý do điều chỉnh tồn (VD: kiểm kê, hàng lỗi, nhập sai...)"
             class="hidden mt-2 w-full bg-gray-800 border border-amber-500/40 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-amber-500">
         </div>
+
+        <div class="bg-amber-950/20 p-2.5 rounded-xl border border-amber-800/40">
+          <label class="block text-[10px] font-bold uppercase tracking-wider text-amber-300 mb-1">
+            <i class="fa-solid fa-bell mr-0.5"></i>Tồn Tối Thiểu (báo sắp hết) <span class="normal-case text-gray-500 font-normal">— tồn ≤ số này thì vào danh sách "Hàng sắp hết". Để trống = mặc định 2, nhập 0 = không báo</span>
+          </label>
+          <input type="number" step="0.5" min="0" id="inv-edit-minstock" placeholder="Mặc định 2" autocomplete="off"
+            class="w-full bg-gray-800 border border-gray-700 rounded-xl px-2.5 py-2 text-center text-sm font-bold text-amber-300 focus:outline-none focus:border-amber-500">
+        </div>
       </div>
 
       <div class="mt-4 pt-3 border-t border-gray-800 flex items-center justify-end gap-2">
@@ -1572,6 +1580,26 @@ Gầm: 6 tháng hoặc 10.000 km
         <button type="button" onclick="closeReceiptModal()" class="px-4 py-2.5 bg-gray-800 hover:bg-gray-700 text-gray-300 text-xs rounded-xl border border-gray-700">Hủy Bỏ</button>
         <button type="button" id="rc-save-btn" onclick="saveReceipt()" class="px-5 py-2.5 bg-gradient-to-r from-red-600 to-orange-600 hover:from-red-500 hover:to-orange-500 active:scale-95 text-white font-bold text-xs rounded-xl shadow-lg flex items-center gap-1.5"><i class="fa-solid fa-floppy-disk"></i>Lưu Phiếu & Nhập Kho</button>
       </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL HÀNG SẮP HẾT ================= -->
+  <div id="low-stock-modal" class="fixed inset-0 z-50 bg-black/85 hidden flex items-center justify-center p-3 overflow-y-auto">
+    <div class="bg-gray-900 border border-gray-700 text-gray-100 rounded-2xl w-full max-w-2xl p-4 shadow-2xl my-auto max-h-[92vh] overflow-y-auto custom-scrollbar">
+      <div class="flex items-center justify-between border-b border-gray-800 pb-2.5 mb-3 gap-2">
+        <h3 class="text-sm font-bold text-amber-400 flex items-center gap-2"><i class="fa-solid fa-triangle-exclamation"></i>Hàng Sắp Hết <span id="ls-count" class="text-[10px] px-1.5 py-0.5 rounded-full bg-gray-800 text-gray-300 border border-gray-700"></span></h3>
+        <div class="flex items-center gap-1.5">
+          <button type="button" onclick="copyLowStockList()" class="px-2.5 py-1.5 bg-gray-800 hover:bg-gray-700 text-sky-300 border border-sky-500/40 text-xs font-semibold rounded-xl flex items-center gap-1"><i class="fa-solid fa-copy"></i><span class="hidden sm:inline">Sao chép để đặt hàng</span><span class="sm:hidden">Sao chép</span></button>
+          <button onclick="document.getElementById('low-stock-modal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-gray-800 text-gray-400 hover:text-white flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+      </div>
+      <p class="text-[10px] text-gray-500 mb-2.5">Món có tồn ≤ mức tối thiểu của từng mã (chưa đặt thì mặc định 2). Đổi mức tối thiểu: bấm vào món → ô "Tồn Tối Thiểu".</p>
+      <div class="flex items-center gap-1.5 mb-2.5 text-[11px]">
+        <button type="button" id="ls-filter-all" onclick="setLowStockFilter('all')" class="px-2.5 py-1 rounded-lg border font-semibold">Tất cả</button>
+        <button type="button" id="ls-filter-out" onclick="setLowStockFilter('out')" class="px-2.5 py-1 rounded-lg border font-semibold">Hết hàng</button>
+        <button type="button" id="ls-filter-low" onclick="setLowStockFilter('low')" class="px-2.5 py-1 rounded-lg border font-semibold">Sắp hết</button>
+      </div>
+      <div id="ls-body" class="space-y-1.5 text-xs"></div>
     </div>
   </div>
 
@@ -3172,7 +3200,7 @@ Gầm: 6 tháng hoặc 10.000 km
     let partSugIdx = -1;
 
     function partSuggestItem(item, tokens) {
-      const qty = parseFloat(item.stock) || 0, out = qty <= 0, low = qty <= 2;
+      const qty = parseFloat(item.stock) || 0, out = qty <= 0, low = isLowStock(item);
       const inBill = currentQuoteItems.find(i => i.id === item.id);
       return `
         <div data-pid="${item.id}" onclick="selectSuggestedPart('${item.id}')"
@@ -4597,6 +4625,90 @@ Gầm: 6 tháng hoặc 10.000 km
     // ==========================================
     // TAB 3: KHO PHỤ TÙNG
     // ==========================================
+    // ===== TỒN TỐI THIỂU & HÀNG SẮP HẾT =====
+    // Mỗi mã hàng có thể có trường minStock (tồn tối thiểu). Chưa đặt -> mặc định 2 (như trước đây).
+    // Đặt 0 -> không báo "sắp hết" (chỉ báo khi hết hẳn).
+    const DEFAULT_MIN_STOCK = 2;
+    function stockMinOf(p) {
+      if (!p || p.minStock === undefined || p.minStock === null || p.minStock === '') return DEFAULT_MIN_STOCK;
+      const v = parseFloat(p.minStock);
+      return isNaN(v) || v < 0 ? DEFAULT_MIN_STOCK : v;
+    }
+    function hasCustomMin(p) { return !!p && p.minStock !== undefined && p.minStock !== null && p.minStock !== '' && !isNaN(parseFloat(p.minStock)); }
+    function isLowStock(p) { return (parseFloat(p && p.stock) || 0) <= stockMinOf(p); }
+
+    let lowStockFilter = 'all';
+    // Nhà cung cấp gần nhất của từng mã (lấy từ phiếu nhập mới nhất có mã đó)
+    function lastSupplierMap() {
+      const m = {};
+      receiptList.slice().sort((a, b) => (b.ts || 0) - (a.ts || 0)).forEach(r => {
+        if (!r || !r.supplier) return;
+        convertToArray(r.items, []).forEach(it => { if (it && it.id != null && !m[it.id]) m[it.id] = { supplier: r.supplier, ts: r.ts || 0 }; });
+      });
+      return m;
+    }
+    function lowStockItems(filter) {
+      return inventoryList.filter(p => {
+        const qty = parseFloat(p.stock) || 0;
+        if (filter === 'out') return qty <= 0;
+        if (filter === 'low') return qty > 0 && isLowStock(p);
+        return qty <= 0 || isLowStock(p);
+      }).sort((a, b) => {
+        const qa = parseFloat(a.stock) || 0, qb = parseFloat(b.stock) || 0;
+        return (qa - stockMinOf(a)) - (qb - stockMinOf(b)) || String(a.name).localeCompare(String(b.name), 'vi');
+      });
+    }
+    function setLowStockFilter(f) { lowStockFilter = f; renderLowStockModal(); }
+    function openLowStockModal(f) {
+      lowStockFilter = f || 'all';
+      renderLowStockModal();
+      document.getElementById('low-stock-modal').classList.remove('hidden');
+    }
+    function renderLowStockModal() {
+      const body = document.getElementById('ls-body');
+      if (!body) return;
+      ['all', 'out', 'low'].forEach(k => {
+        const b = document.getElementById('ls-filter-' + k);
+        if (b) b.className = 'px-2.5 py-1 rounded-lg border font-semibold ' + (k === lowStockFilter ? 'bg-amber-600 text-white border-amber-500' : 'bg-gray-800 text-gray-300 border-gray-700');
+      });
+      const items = lowStockItems(lowStockFilter);
+      document.getElementById('ls-count').textContent = items.length + ' mã';
+      const mgr = currentLoggedInUser && (currentLoggedInUser.role === 'admin' || currentLoggedInUser.role === 'stock');
+      const sup = mgr ? lastSupplierMap() : {};
+      if (!items.length) { body.innerHTML = '<div class="p-6 text-center text-gray-500 italic bg-gray-800/30 rounded-xl">Không có món nào ' + (lowStockFilter === 'out' ? 'hết hàng' : 'sắp hết') + '. 👍</div>'; return; }
+      body.innerHTML = items.map(p => {
+        const qty = parseFloat(p.stock) || 0, min = stockMinOf(p), out = qty <= 0;
+        const need = Math.max(0, Math.round((min - qty) * 10) / 10);
+        const s = sup[p.id];
+        return `<div ${mgr ? `onclick="document.getElementById('low-stock-modal').classList.add('hidden'); openModalEditInventory('${esc(p.id)}')" role="button"` : ''} class="flex items-center justify-between gap-2 p-2.5 rounded-xl border ${out ? 'bg-red-950/30 border-red-500/30' : 'bg-amber-950/20 border-amber-500/20'} ${mgr ? 'cursor-pointer hover:bg-gray-800/60' : ''}">
+          <div class="min-w-0 flex-1">
+            <div class="font-bold text-white truncate">${esc(p.name)}</div>
+            <div class="text-[10px] text-gray-400 mt-0.5"><span class="font-mono">${esc(p.id)}</span> · ${esc(p.cat || 'PHUOC')}${s ? ` · <i class="fa-solid fa-truck text-[9px]"></i> ${esc(s.supplier)}` : ''}</div>
+          </div>
+          <div class="text-right shrink-0">
+            <div class="font-mono font-bold ${out ? 'text-red-400' : 'text-amber-300'}">${out ? 'HẾT' : formatStockQty(qty)} <span class="text-[10px] text-gray-400 font-normal">/ tối thiểu ${formatStockQty(min)}${hasCustomMin(p) ? '' : ' (mặc định)'}</span></div>
+            ${need > 0 ? `<div class="text-[10px] text-sky-300">cần thêm ≥ ${formatStockQty(need)} ${esc(p.unit || 'Cái')}</div>` : ''}
+          </div>
+        </div>`;
+      }).join('');
+    }
+    function copyLowStockList() {
+      const items = lowStockItems(lowStockFilter);
+      if (!items.length) { showNotification('Danh sách trống, không có gì để sao chép.', 'info'); return; }
+      const mgr = currentLoggedInUser && (currentLoggedInUser.role === 'admin' || currentLoggedInUser.role === 'stock');
+      const sup = mgr ? lastSupplierMap() : {};
+      const groups = {};
+      items.forEach(p => { const k = (sup[p.id] && sup[p.id].supplier) || 'Chưa rõ NCC'; (groups[k] = groups[k] || []).push(p); });
+      const text = 'HÀNG SẮP HẾT (' + new Date().toLocaleDateString('vi-VN') + ')\n' + Object.keys(groups).map(g =>
+        (mgr ? '\n[' + g + ']\n' : '\n') + groups[g].map(p => {
+          const qty = parseFloat(p.stock) || 0, min = stockMinOf(p);
+          return '- ' + p.id + ' ' + p.name + ': còn ' + formatStockQty(qty) + ' ' + (p.unit || 'Cái') + ' (tối thiểu ' + formatStockQty(min) + ')';
+        }).join('\n')).join('\n');
+      const done = () => showNotification('Đã sao chép danh sách hàng sắp hết!', 'success');
+      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, () => fallbackCopy(text, done));
+      else fallbackCopy(text, done);
+    }
+
     function updateInventoryOverviewStats() {
       const isStockManager = currentLoggedInUser && (currentLoggedInUser.role === 'admin' || currentLoggedInUser.role === 'stock');
       
@@ -4615,8 +4727,8 @@ Gầm: 6 tháng hoặc 10.000 km
         totalStockCost += (qty * cost);
         totalStockRetail += (qty * price);
 
-        if (qty === 0) outOfStockCount++;
-        else if (qty <= 2) lowStockCount++;
+        if (qty <= 0) outOfStockCount++;
+        else if (isLowStock(p)) lowStockCount++;
       });
 
       const estimatedProfit = Math.max(0, totalStockRetail - totalStockCost);
@@ -4717,6 +4829,8 @@ Gầm: 6 tháng hoặc 10.000 km
         alertEl.classList.toggle('hidden', !outOfStockCount && !lowStockCount);
         alertEl.innerHTML = '<i class="fa-solid fa-triangle-exclamation mr-1"></i>Hết <b class="font-mono">' + outOfStockCount + '</b> · Sắp hết <b class="font-mono">' + lowStockCount + '</b>';
       }
+      const lsModal = document.getElementById('low-stock-modal');
+      if (lsModal && !lsModal.classList.contains('hidden')) renderLowStockModal();
       setTxt('inv-sum-flow', '<i class="fa-solid fa-arrow-down text-amber-400 mr-0.5"></i>Nhập ' + formatStockQty(totalImportQty) + ' · <i class="fa-solid fa-arrow-up text-rose-400 mr-0.5"></i>Xuất ' + formatStockQty(totalExportQty) + ' món');
     }
 
@@ -4798,7 +4912,7 @@ Gầm: 6 tháng hoặc 10.000 km
       if (desktopTbody && !desk) desktopTbody.innerHTML = '';
       if (mobileContainer && !desk) {
         mobileContainer.innerHTML = shownInvt.map(p => {
-          const isLow = (p.stock <= 2);
+          const isLow = isLowStock(p);
           const unitStr = p.unit || 'Cái';
 
           const costGrid = isStockManager ? `
@@ -4882,7 +4996,7 @@ Gầm: 6 tháng hoặc 10.000 km
                 </td>
                 <td class="py-2.5 px-3 text-right font-mono text-emerald-400 font-semibold">${formatMoney(p.costPrice || 0)} đ</td>
                 <td class="py-2.5 px-3 text-right font-mono font-bold text-amber-400">${formatMoney(p.price || 0)} đ${parseCurrencyNumber(p.dealerPrice) > 0 ? `<span class="block text-[10px] text-emerald-300 font-mono font-semibold"><i class="fa-solid fa-handshake text-[9px] mr-0.5"></i>ĐL: ${formatMoney(p.dealerPrice)} đ</span>` : ''}</td>
-                <td class="py-2.5 px-3 text-center font-bold ${p.stock <= 2 ? 'text-red-500' : 'text-sky-400'}">${formatStockQty(p.stock)}</td>
+                <td class="py-2.5 px-3 text-center font-bold ${isLowStock(p) ? 'text-red-500' : 'text-sky-400'}">${formatStockQty(p.stock)}</td>
                 <td class="py-2.5 px-3 text-center">
                   <div class="flex items-center justify-center gap-1.5">
                     <button onclick="openModalEditInventory('${p.id}')" title="Sửa thông tin" 
@@ -4909,7 +5023,7 @@ Gầm: 6 tháng hoặc 10.000 km
                   <span class="px-2 py-0.5 rounded bg-amber-950/60 text-amber-300 border border-amber-500/30 text-xs font-bold">${p.unit || 'Cái'}</span>
                 </td>
                 <td class="py-2.5 px-3 text-right font-mono font-bold text-amber-400">${formatMoney(p.price || 0)} đ${parseCurrencyNumber(p.dealerPrice) > 0 ? `<span class="block text-[10px] text-emerald-300 font-mono font-semibold"><i class="fa-solid fa-handshake text-[9px] mr-0.5"></i>ĐL: ${formatMoney(p.dealerPrice)} đ</span>` : ''}</td>
-                <td class="py-2.5 px-3 text-center font-bold ${p.stock <= 2 ? 'text-red-500' : 'text-sky-400'}">${formatStockQty(p.stock)}</td>
+                <td class="py-2.5 px-3 text-center font-bold ${isLowStock(p) ? 'text-red-500' : 'text-sky-400'}">${formatStockQty(p.stock)}</td>
               </tr>
             `;
           }
@@ -4943,11 +5057,11 @@ Gầm: 6 tháng hoặc 10.000 km
     // ===== PHIÊN BẢN APP & TỰ CẬP NHẬT =====
     // Mỗi lần sửa code, TĂNG số này. Máy mở bản mới sẽ ghi số phiên bản lên đám mây; máy nào đang chạy
     // bản cũ hơn sẽ tự tải lại bản mới (tránh tình trạng điện thoại giữ bản cũ trong bộ nhớ đệm, ghi dữ liệu kiểu cũ).
-    const APP_VERSION = '2026.12.04-1';
+    const APP_VERSION = '2026.12.20-1';
     let cloudAppVersion = null;
     function isAppVersionCurrent() { return !cloudAppVersion || cloudAppVersion <= APP_VERSION; }
     function anyModalOpen() {
-      return ['inventory-modal', 'edit-invoice-modal', 'receipt-modal', 'staff-modal', 'confirm-modal']
+      return ['inventory-modal', 'edit-invoice-modal', 'receipt-modal', 'staff-modal', 'confirm-modal', 'low-stock-modal']
         .some(id => { const el = document.getElementById(id); return el && !el.classList.contains('hidden'); });
     }
     function reloadToVersion(v) {
@@ -5790,6 +5904,7 @@ Gầm: 6 tháng hoặc 10.000 km
       document.getElementById('inv-edit-price').value = '';
       document.getElementById('inv-edit-dealer').value = '';
       document.getElementById('inv-edit-links').value = '';
+      document.getElementById('inv-edit-minstock').value = '';
       setupStockField(0);
       currentInvImageData = '';
       currentInvImageChanged = false;
@@ -5814,6 +5929,7 @@ Gầm: 6 tháng hoặc 10.000 km
       document.getElementById('inv-edit-price').value = p.price ? formatMoney(p.price) : '';
       document.getElementById('inv-edit-dealer').value = p.dealerPrice ? formatMoney(p.dealerPrice) : '';
       document.getElementById('inv-edit-links').value = p.photoLinks || '';
+      document.getElementById('inv-edit-minstock').value = hasCustomMin(p) ? parseFloat(p.minStock) : '';
       setupStockField(p.stock || 0);
       currentInvImageData = getProductImage(p);
       currentInvImageChanged = false;
@@ -6163,6 +6279,10 @@ Gầm: 6 tháng hoặc 10.000 km
       const price = parseCurrencyNumber(document.getElementById('inv-edit-price').value);
       const dealerPrice = parseCurrencyNumber(document.getElementById('inv-edit-dealer').value) || 0;
       const photoLinks = document.getElementById('inv-edit-links').value.split(/\s+/).filter(x => /^https?:\/\//i.test(x)).slice(0, 3).join('\n');
+      // Tồn tối thiểu: để trống = dùng mặc định (không lưu trường minStock)
+      const minRaw = String(document.getElementById('inv-edit-minstock').value || '').trim().replace(',', '.');
+      const minStock = minRaw === '' ? null : Math.round(parseFloat(minRaw) * 10) / 10;
+      if (minStock !== null && (isNaN(minStock) || minStock < 0)) { showNotification('Tồn tối thiểu không hợp lệ (phải là số ≥ 0)!', 'warning'); document.getElementById('inv-edit-minstock').focus(); return; }
 
       if (!name) {
         showNotification('Vui lòng nhập Tên phụ tùng!', 'warning');
@@ -6197,6 +6317,7 @@ Gầm: 6 tháng hoặc 10.000 km
         if (p.price !== price) noteDetails.push(`Giá bán: ${formatMoney(p.price)} -> ${formatMoney(price)}`);
         if (p.costPrice !== costPrice) noteDetails.push(`Giá vốn: ${formatMoney(p.costPrice)} -> ${formatMoney(costPrice)}`);
         if ((p.photoLinks || '') !== photoLinks) noteDetails.push('Cập nhật link ảnh');
+        if ((hasCustomMin(p) ? parseFloat(p.minStock) : null) !== minStock) noteDetails.push(`Tồn tối thiểu: ${hasCustomMin(p) ? formatStockQty(parseFloat(p.minStock)) : 'mặc định'} -> ${minStock === null ? 'mặc định' : formatStockQty(minStock)}`);
         if ((parseCurrencyNumber(p.dealerPrice) || 0) !== dealerPrice) noteDetails.push(`Giá đại lý: ${formatMoney(p.dealerPrice || 0)} -> ${formatMoney(dealerPrice)}`);
         if (currentInvImageChanged) noteDetails.push(currentInvImageData ? 'Cập nhật hình ảnh' : 'Xóa hình ảnh');
         const imgChanged = currentInvImageChanged, imgData = currentInvImageData;
@@ -6223,6 +6344,7 @@ Gầm: 6 tháng hoặc 10.000 km
           t.name = name; t.cat = cat; t.unit = unit; t.costPrice = costPrice; t.price = price;
           if (dealerPrice > 0) t.dealerPrice = dealerPrice; else delete t.dealerPrice;
           if (photoLinks) t.photoLinks = photoLinks; else delete t.photoLinks;
+          if (minStock !== null) t.minStock = minStock; else delete t.minStock;
           if (factor) t.stock = Math.round((parseFloat(t.stock) || 0) * factor * 10) / 10;
           if (stockDelta) {
             const before = parseFloat(t.stock) || 0;
@@ -6251,6 +6373,7 @@ Gầm: 6 tháng hoặc 10.000 km
         const item = { id: newCode, name: name, cat: cat, unit: unit, costPrice: costPrice, price: price, stock: openingStock };
         if (dealerPrice > 0) item.dealerPrice = dealerPrice;
         if (photoLinks) item.photoLinks = photoLinks;
+        if (minStock !== null) item.minStock = minStock;
         if (invCodeTaken(newCode, null)) { showNotification(`Mã hàng "${newCode}" đã tồn tại (hoặc là mã cũ của món khác), vui lòng dùng mã khác!`, 'error'); return; }
         if (newImg && inventoryList.some(i => i.id === newCode)) { showNotification(`Mã hàng "${newCode}" đã tồn tại, vui lòng dùng mã khác!`, 'error'); return; }
         // Lưu ảnh vào nhánh riêng trước; không được thì lưu kiểu cũ trong danh sách kho
@@ -9813,12 +9936,13 @@ Gầm: 6 tháng hoặc 10.000 km
           du_ban_khoang_ngay: perDay > 0 ? Math.round(stock / perDay) : null,
           ngay_ban_gan_nhat: lastSale[p.id] ? new Date(lastSale[p.id]).toLocaleDateString('vi-VN') : 'chưa bán lần nào' };
         if (seeCost) o.von_dang_nam = Math.round(stock * (parseCurrencyNumber(p.costPrice) || 0));
+        o.ton_toi_thieu = stockMinOf(p);
         return o;
       };
       const out = { ky_tinh_toc_do_ban: DAYS + ' ngày gần nhất' };
       if (loai === 'sap_het' || loai === 'tong_quan') {
         out.sap_het = list.filter(p => (sales[p.id] || {}).qty > 0).map(row)
-          .filter(r => r.ton_kho <= 2 || (r.du_ban_khoang_ngay != null && r.du_ban_khoang_ngay < 21))
+          .filter(r => r.ton_kho <= r.ton_toi_thieu || (r.du_ban_khoang_ngay != null && r.du_ban_khoang_ngay < 21))
           .sort((a, b) => (a.du_ban_khoang_ngay ?? 0) - (b.du_ban_khoang_ngay ?? 0)).slice(0, 20);
       }
       if (loai === 'het_hang' || loai === 'tong_quan') {
