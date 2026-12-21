@@ -37,6 +37,13 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap">
   <style>
+    /* iPhone / iPad mở từ Màn hình chính: thanh trạng thái (giờ, pin) đè lên nội dung -> chừa khoảng an toàn */
+    .safe-header { padding-top: max(0.5rem, env(safe-area-inset-top)) !important; padding-left: max(0.75rem, env(safe-area-inset-left)) !important; padding-right: max(0.75rem, env(safe-area-inset-right)) !important; }
+    /* Chống tràn ngang chung: ảnh / bảng / chữ dài không đẩy trang rộng hơn màn hình */
+    html, body { max-width: 100%; overflow-x: clip; } /* clip (không phải hidden) để thanh tiêu đề dính trên cùng vẫn hoạt động */
+    img, video, canvas, svg { max-width: 100%; }
+    .tab-content { min-width: 0; }
+    .tab-content p, .tab-content span, .tab-content div { overflow-wrap: break-word; }
     
     * {
       box-sizing: border-box;
@@ -103,7 +110,7 @@
     }
   </style>
 </head>
-<body class="flex flex-col bg-[#0b0f19] text-gray-100 antialiased selection:bg-red-500 selection:text-white pb-6 sm:pb-8">
+<body class="flex flex-col bg-[#0b0f19] text-gray-100 antialiased selection:bg-red-500 selection:text-white pb-24 sm:pb-20">
 
   <!-- ================= THÔNG BÁO TOAST ================= -->
   <div id="toast-container" class="fixed top-3 inset-x-3 sm:inset-x-auto sm:right-4 sm:top-4 z-[9999] flex flex-col gap-2 pointer-events-none"></div>
@@ -171,7 +178,7 @@
   <div id="main-app" class="hidden flex-1 flex flex-col w-full max-w-full">
     
     <!-- Header thông minh -->
-    <header class="bg-gray-900 border-b border-gray-800 sticky top-0 z-30 px-3 py-2 sm:px-4 sm:py-2.5 shadow-md">
+    <header class="safe-header bg-gray-900 border-b border-gray-800 sticky top-0 z-30 px-3 py-2 sm:px-4 sm:py-2.5 shadow-md">
       <div class="max-w-7xl mx-auto flex items-center justify-between gap-2">
         <div class="min-w-0 flex-1">
           <div class="flex items-center gap-2">
@@ -585,8 +592,8 @@
 
           <!-- Thanh công cụ & tìm kiếm -->
           <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 mb-3.5">
-            <div class="flex items-center justify-between sm:justify-start gap-2">
-              <h2 class="text-sm sm:text-base font-bold text-white flex items-center">
+            <div class="flex items-center flex-wrap justify-between sm:justify-start gap-2">
+              <h2 class="text-sm sm:text-base font-bold text-white flex items-center whitespace-nowrap w-full sm:w-auto">
                 <i class="fa-solid fa-boxes-stacked mr-2 text-orange-400"></i>Kho Phụ Tùng & Vật Tư
               </h2>
               <button id="btn-add-inventory-trigger" onclick="openReceiptModal()" class="stock-manage-only px-3 py-1.5 bg-red-600 hover:bg-red-500 active:scale-95 text-white text-xs font-bold rounded-xl shadow flex items-center gap-1.5 transition">
@@ -625,10 +632,10 @@
             <div id="receipt-list-container" class="hidden space-y-2 px-3 pb-3"></div>
           </div>
 
-          <div id="inventory-mobile-cards" class="block md:hidden space-y-2.5">
+          <div id="inventory-mobile-cards" class="block lg:hidden space-y-2.5 sm:space-y-0 sm:grid sm:grid-cols-2 sm:gap-2.5">
           </div>
 
-          <div class="hidden md:block overflow-x-auto border border-gray-800 rounded-xl">
+          <div class="hidden lg:block overflow-x-auto border border-gray-800 rounded-xl">
             <table class="w-full text-left text-xs sm:text-sm">
               <thead id="inventory-table-thead" class="bg-gray-800/90 text-gray-400 uppercase text-[11px]">
               </thead>
@@ -1326,7 +1333,7 @@ Gầm: 6 tháng hoặc 10.000 km
           <div class="flex items-center gap-2">
             <button type="button" id="inv-stock-minus" onclick="adjustEditStock(-0.5)" class="hidden w-10 h-9 shrink-0 bg-gray-700 hover:bg-gray-600 rounded-xl text-red-400 font-bold text-xs">-0.5</button>
             <input type="number" step="0.5" id="inv-edit-stock" min="0" value="0" readonly tabindex="-1" oninput="onEditStockInput()"
-              class="flex-1 bg-gray-800 border border-gray-700 rounded-xl px-2.5 py-2 text-center text-sm font-bold text-white focus:outline-none focus:border-red-500">
+              class="flex-1 min-w-0 bg-gray-800 border border-gray-700 rounded-xl px-2.5 py-2 text-center text-sm font-bold text-white focus:outline-none focus:border-red-500">
             <button type="button" id="inv-stock-plus" onclick="adjustEditStock(0.5)" class="hidden w-10 h-9 shrink-0 bg-gray-700 hover:bg-gray-600 rounded-xl text-emerald-400 font-bold text-xs">+0.5</button>
           </div>
           <input type="text" id="inv-stock-reason" placeholder="Lý do điều chỉnh tồn (VD: kiểm kê, hàng lỗi, nhập sai...)"
@@ -1435,7 +1442,7 @@ Gầm: 6 tháng hoặc 10.000 km
         <div>
           <label class="block text-[10px] font-bold uppercase text-gray-400 mb-1">Thêm Phụ Tùng Vào Hóa Đơn</label>
           <div class="flex gap-2">
-            <select id="edit-inv-add-select" class="flex-1 bg-gray-800 border border-gray-700 rounded-xl px-3 py-2 text-xs text-white truncate">
+            <select id="edit-inv-add-select" class="flex-1 min-w-0 bg-gray-800 border border-gray-700 rounded-xl px-3 py-2 text-xs text-white truncate">
               <option value="">-- Chọn phụ tùng từ kho để thêm --</option>
             </select>
             <button type="button" onclick="addEditInvoiceItemFromSelector()" class="px-3 py-2 bg-red-600 hover:bg-red-500 active:scale-95 text-white font-bold rounded-xl shadow shrink-0 flex items-center gap-1">
@@ -2702,7 +2709,7 @@ Gầm: 6 tháng hoặc 10.000 km
       if (typeof window[fnName] === 'function') window[fnName]();
       window.scrollTo(0, y);
     }
-    const isDesktopView = () => window.matchMedia('(min-width: 768px)').matches;
+    const isDesktopView = () => window.matchMedia('(min-width: 1024px)').matches;
     var lastDesktopView = null;
     window.addEventListener('resize', () => {
       const d = isDesktopView();
@@ -3552,7 +3559,7 @@ Gầm: 6 tháng hoặc 10.000 km
         <div class="bg-gray-800/70 border border-gray-700/70 rounded-xl p-2.5 space-y-2">
           <div class="flex items-center justify-between gap-2">
             <input type="text" value="${esc(item.name)}" oninput="updateItemName(${idx}, this.value)" 
-              class="flex-1 bg-transparent text-xs sm:text-sm font-semibold text-white focus:outline-none focus:border-b border-red-500">
+              class="flex-1 min-w-0 bg-transparent text-xs sm:text-sm font-semibold text-white focus:outline-none focus:border-b border-red-500">
             <button onclick="removeQuoteItem(${idx})" class="w-7 h-7 rounded-lg text-gray-500 hover:text-red-400 active:scale-95 flex items-center justify-center shrink-0">
               <i class="fa-solid fa-trash-can text-xs"></i>
             </button>
@@ -4258,7 +4265,7 @@ Gầm: 6 tháng hoặc 10.000 km
       const shownInv = pageSlice('inv', q + '|' + invoiceAcctFilter + '|' + invoiceSortDir, filtered);
       container.innerHTML = shownInv.map(inv => {
         const actionButtons = canManageInvoices ? `
-          <div class="flex items-center gap-1.5 mt-1">
+          <div class="flex items-center justify-end flex-wrap gap-1.5 mt-1">
             <button onclick="viewInvoiceDetail('${jsq(inv.id)}')" title="Xem & In" class="px-2.5 py-1 bg-gray-700 hover:bg-gray-600 active:scale-95 text-amber-300 rounded-lg text-[11px] font-semibold flex items-center gap-1">
               <i class="fa-solid fa-print"></i>In
             </button>
@@ -4310,8 +4317,8 @@ Gầm: 6 tháng hoặc 10.000 km
             </button>`;
 
         return `
-          <div class="bg-gray-800/60 border border-gray-700/60 rounded-xl p-3 flex items-center justify-between gap-2.5">
-            <div class="min-w-0 flex-1">
+          <div class="bg-gray-800/60 border border-gray-700/60 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-2.5">
+            <div class="min-w-0 w-full sm:flex-1">
               <div class="flex items-center gap-2 flex-wrap">
                 <span class="text-xs font-bold text-amber-400 uppercase tracking-wide">${esc(inv.plate)}</span>
                 <span class="text-[10px] text-gray-400 font-mono">${esc(inv.id)}</span>${inv.renamedFrom ? `<span class="text-[10px] text-gray-500" title="Mã cũ bị trùng, đã tự đổi">(trước là ${esc(inv.renamedFrom)})</span>` : ''}
@@ -4321,14 +4328,14 @@ Gầm: 6 tháng hoặc 10.000 km
               </div>
               <p class="text-xs font-semibold text-white truncate mt-0.5">${esc(inv.name)} <span class="text-gray-400 font-normal">(${esc(inv.car)} - ${esc(inv.phone || 'Không SĐT')})</span></p>
               ${inv.note ? `<p class="text-[11px] text-amber-300/90 truncate mt-0.5"><i class="fa-solid fa-note-sticky text-[10px] mr-1 text-amber-400"></i>${esc(inv.note)}</p>` : ''}
-              <div class="flex items-center gap-2 text-[10px] text-gray-400 mt-0.5">
-                <span><i class="fa-solid fa-clock mr-1"></i>${esc(inv.date)}</span>
+              <div class="flex items-center flex-wrap gap-x-2 gap-y-0.5 text-[10px] text-gray-400 mt-0.5">
+                <span class="whitespace-nowrap"><i class="fa-solid fa-clock mr-1"></i>${esc(inv.date)}</span>
                 <span>•</span>
                 <span class="text-orange-400">${esc(inv.advisor)}</span>
                 ${typeof skpiInvoiceBadge === 'function' ? skpiInvoiceBadge(inv) : ''}
               </div>
             </div>
-            <div class="text-right shrink-0">
+            <div class="w-full sm:w-auto sm:max-w-[45%] text-right sm:shrink-0 border-t border-gray-700/50 pt-2 sm:border-0 sm:pt-0">
               <p class="text-xs sm:text-sm font-black text-red-500">${formatMoney(inv.total)} đ</p>
               ${payBadge}
               ${actionButtons}
@@ -4404,12 +4411,12 @@ Gầm: 6 tháng hoặc 10.000 km
         <div class="bg-gray-800/80 border border-gray-700/80 rounded-xl p-2.5 space-y-1.5">
           <div class="flex items-center justify-between gap-2">
             <input type="text" value="${esc(item.name)}" oninput="currentEditingInvoiceItems[${idx}].name=this.value" 
-              class="flex-1 bg-transparent text-xs font-semibold text-white focus:outline-none focus:border-b border-amber-500">
+              class="flex-1 min-w-0 bg-transparent text-xs font-semibold text-white focus:outline-none focus:border-b border-amber-500">
             <button type="button" onclick="removeEditInvoiceItem(${idx})" class="text-gray-500 hover:text-red-400 px-1">
               <i class="fa-solid fa-trash-can text-xs"></i>
             </button>
           </div>
-          <div class="flex items-center justify-between gap-2 text-xs">
+          <div class="flex items-center justify-between flex-wrap gap-x-2 gap-y-1.5 text-xs">
             <div class="flex items-center space-x-1">
               <span class="text-gray-400 text-[10px]">SL:</span>
               <button type="button" onclick="adjustEditInvoiceItemQty(${idx}, -0.5)" class="w-7 h-6 bg-gray-700 rounded text-red-400 font-bold text-[11px]">-0.5</button>
@@ -4419,7 +4426,7 @@ Gầm: 6 tháng hoặc 10.000 km
               <input type="text" value="${esc(item.unit || 'Cái')}" oninput="currentEditingInvoiceItems[${idx}].unit=this.value" 
                 class="w-12 bg-gray-900 border border-gray-700 rounded text-center text-[10px] py-0.5 text-amber-300 font-bold uppercase">
             </div>
-            <div class="flex items-center space-x-1.5">
+            <div class="flex items-center space-x-1.5 ml-auto">
               <input type="text" inputmode="numeric" value="${formatMoney(item.price)}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" 
                 onfocus="handleMoneyFocus(this)" oninput="handleEditInvoicePriceInput(${idx}, this)" onblur="handleMoneyBlur(this)" 
                 class="w-24 bg-gray-900 border border-gray-700 rounded px-1 py-0.5 text-right font-mono text-xs text-white">
@@ -4713,7 +4720,7 @@ Gầm: 6 tháng hoặc 10.000 km
         const s = sup[p.id];
         return `<div ${mgr ? `onclick="document.getElementById('low-stock-modal').classList.add('hidden'); openModalEditInventory('${jsq(p.id)}')" role="button"` : ''} class="flex items-center justify-between gap-2 p-2.5 rounded-xl border ${out ? 'bg-red-950/30 border-red-500/30' : 'bg-amber-950/20 border-amber-500/20'} ${mgr ? 'cursor-pointer hover:bg-gray-800/60' : ''}">
           <div class="min-w-0 flex-1">
-            <div class="font-bold text-white truncate">${esc(p.name)}</div>
+            <div class="font-bold text-white line-clamp-2 break-words">${esc(p.name)}</div>
             <div class="text-[10px] text-gray-400 mt-0.5"><span class="font-mono">${esc(p.id)}</span> · ${esc(p.cat || 'PHUOC')}${s ? ` · <i class="fa-solid fa-truck text-[9px]"></i> ${esc(s.supplier)}` : ''}</div>
           </div>
           <div class="text-right shrink-0">
@@ -5019,14 +5026,14 @@ Gầm: 6 tháng hoặc 10.000 km
             return `
               <tr class="hover:bg-gray-800/40 transition">
                 <td class="py-2 px-3 text-center">${productThumbHtml(p, 'w-10 h-10 inline-flex')}</td>
-                <td class="py-2.5 px-3 font-mono font-bold text-gray-400">${esc(p.id)}</td>
-                <td class="py-2.5 px-3 font-bold text-white">${esc(p.name)}</td>
+                <td class="py-2.5 px-3 font-mono font-bold text-gray-400 whitespace-nowrap">${esc(p.id)}</td>
+                <td class="py-2.5 px-3 font-bold text-white min-w-[200px]">${esc(p.name)}</td>
                 <td class="py-2.5 px-3 text-xs text-orange-400 font-medium">${esc(p.cat || 'PHUOC')}</td>
                 <td class="py-2.5 px-3 text-center">
                   <span class="px-2 py-0.5 rounded bg-amber-950/60 text-amber-300 border border-amber-500/30 text-xs font-bold">${esc(p.unit || 'Cái')}</span>
                 </td>
-                <td class="py-2.5 px-3 text-right font-mono text-emerald-400 font-semibold">${formatMoney(p.costPrice || 0)} đ</td>
-                <td class="py-2.5 px-3 text-right font-mono font-bold text-amber-400">${formatMoney(p.price || 0)} đ${parseCurrencyNumber(p.dealerPrice) > 0 ? `<span class="block text-[10px] text-emerald-300 font-mono font-semibold"><i class="fa-solid fa-handshake text-[9px] mr-0.5"></i>ĐL: ${formatMoney(p.dealerPrice)} đ</span>` : ''}</td>
+                <td class="py-2.5 px-3 text-right font-mono text-emerald-400 font-semibold whitespace-nowrap">${formatMoney(p.costPrice || 0)} đ</td>
+                <td class="py-2.5 px-3 text-right font-mono font-bold text-amber-400 whitespace-nowrap">${formatMoney(p.price || 0)} đ${parseCurrencyNumber(p.dealerPrice) > 0 ? `<span class="block text-[10px] text-emerald-300 font-mono font-semibold"><i class="fa-solid fa-handshake text-[9px] mr-0.5"></i>ĐL: ${formatMoney(p.dealerPrice)} đ</span>` : ''}</td>
                 <td class="py-2.5 px-3 text-center font-bold ${isLowStock(p) ? 'text-red-500' : 'text-sky-400'}">${formatStockQty(p.stock)}</td>
                 <td class="py-2.5 px-3 text-center">
                   <div class="flex items-center justify-center gap-1.5">
@@ -5047,13 +5054,13 @@ Gầm: 6 tháng hoặc 10.000 km
             return `
               <tr class="hover:bg-gray-800/40 transition">
                 <td class="py-2 px-3 text-center">${productThumbHtml(p, 'w-10 h-10 inline-flex')}</td>
-                <td class="py-2.5 px-3 font-mono font-bold text-gray-400">${esc(p.id)}</td>
-                <td class="py-2.5 px-3 font-bold text-white">${esc(p.name)}</td>
+                <td class="py-2.5 px-3 font-mono font-bold text-gray-400 whitespace-nowrap">${esc(p.id)}</td>
+                <td class="py-2.5 px-3 font-bold text-white min-w-[200px]">${esc(p.name)}</td>
                 <td class="py-2.5 px-3 text-xs text-orange-400 font-medium">${esc(p.cat || 'PHUOC')}</td>
                 <td class="py-2.5 px-3 text-center">
                   <span class="px-2 py-0.5 rounded bg-amber-950/60 text-amber-300 border border-amber-500/30 text-xs font-bold">${esc(p.unit || 'Cái')}</span>
                 </td>
-                <td class="py-2.5 px-3 text-right font-mono font-bold text-amber-400">${formatMoney(p.price || 0)} đ${parseCurrencyNumber(p.dealerPrice) > 0 ? `<span class="block text-[10px] text-emerald-300 font-mono font-semibold"><i class="fa-solid fa-handshake text-[9px] mr-0.5"></i>ĐL: ${formatMoney(p.dealerPrice)} đ</span>` : ''}</td>
+                <td class="py-2.5 px-3 text-right font-mono font-bold text-amber-400 whitespace-nowrap">${formatMoney(p.price || 0)} đ${parseCurrencyNumber(p.dealerPrice) > 0 ? `<span class="block text-[10px] text-emerald-300 font-mono font-semibold"><i class="fa-solid fa-handshake text-[9px] mr-0.5"></i>ĐL: ${formatMoney(p.dealerPrice)} đ</span>` : ''}</td>
                 <td class="py-2.5 px-3 text-center font-bold ${isLowStock(p) ? 'text-red-500' : 'text-sky-400'}">${formatStockQty(p.stock)}</td>
               </tr>
             `;
@@ -5088,7 +5095,7 @@ Gầm: 6 tháng hoặc 10.000 km
     // ===== PHIÊN BẢN APP & TỰ CẬP NHẬT =====
     // Mỗi lần sửa code, TĂNG số này. Máy mở bản mới sẽ ghi số phiên bản lên đám mây; máy nào đang chạy
     // bản cũ hơn sẽ tự tải lại bản mới (tránh tình trạng điện thoại giữ bản cũ trong bộ nhớ đệm, ghi dữ liệu kiểu cũ).
-    const APP_VERSION = '2026.12.21-4';
+    const APP_VERSION = '2026.12.21-5';
     let cloudAppVersion = null;
     function isAppVersionCurrent() { return !cloudAppVersion || cloudAppVersion <= APP_VERSION; }
     function anyModalOpen() {
@@ -9448,7 +9455,7 @@ Gầm: 6 tháng hoặc 10.000 km
         const s = A.seg[sd[0]], gp = s.rev - s.cogs, mg = s.rev ? Math.round(gp * 100 / s.rev) : 0;
         const mc = mg >= 30 ? 'bg-emerald-500' : mg >= 20 ? 'bg-amber-400' : 'bg-red-500', tc = mg >= 30 ? 'text-emerald-400' : mg >= 20 ? 'text-amber-300' : 'text-red-400';
         return `<div class="py-2 border-t border-gray-800 first:border-0">
-          <div class="flex items-center justify-between gap-2 text-xs">
+          <div class="flex items-center justify-between flex-wrap gap-x-2 gap-y-1.5 text-xs">
             <span class="font-semibold ${sd[3]}"><i class="fa-solid ${sd[2]} mr-1.5"></i>${sd[1]} <span class="text-gray-500 font-normal">· ${s.n} HĐ</span></span>
             <span class="font-mono font-black ${tc}">${mg}%</span>
           </div>
@@ -9530,7 +9537,7 @@ Gầm: 6 tháng hoặc 10.000 km
       const breakdown = exps.length ? `
         <div class="flex h-3 rounded-full overflow-hidden bg-gray-800">${exps.map((e, i) => `<div class="${FIN_PALETTE[i % FIN_PALETTE.length]}" style="width:${(e.amount * 100 / expTotal).toFixed(2)}%" title="${escAttr(e.name)}"></div>`).join('')}</div>
         <div class="space-y-1.5 mt-3">${exps.map((e, i) => `
-          <div class="flex items-center justify-between gap-2 text-xs">
+          <div class="flex items-center justify-between flex-wrap gap-x-2 gap-y-1.5 text-xs">
             <span class="flex items-center gap-2 min-w-0"><span class="w-2.5 h-2.5 rounded-full shrink-0 ${FIN_PALETTE[i % FIN_PALETTE.length]}"></span><span class="truncate text-gray-200">${escAttr(e.name || 'Khoản chi')}</span></span>
             <span class="shrink-0 font-mono"><b class="text-white">${formatMoney(e.amount)} đ</b> <span class="text-gray-500">· ${Math.round(e.amount * 100 / expTotal)}%</span></span>
           </div>`).join('')}</div>
@@ -9593,7 +9600,7 @@ Gầm: 6 tháng hoặc 10.000 km
         </div>
 
         <div class="bg-gray-800/40 border border-gray-800 rounded-xl p-3 space-y-2">
-          <div class="flex items-center justify-between gap-2 text-xs">
+          <div class="flex items-center justify-between flex-wrap gap-x-2 gap-y-1.5 text-xs">
             <span class="font-bold text-gray-300 uppercase tracking-wider text-[11px]">Tiến độ KPI doanh thu</span>
             <span class="font-mono font-black ${pct >= 100 ? 'text-emerald-400' : 'text-white'}">${kpi ? pct + '%' : '--'}</span>
           </div>
@@ -10845,7 +10852,9 @@ Gầm: 6 tháng hoặc 10.000 km
       const app = document.getElementById('main-app');
       const fab = document.createElement('button');
       fab.id = 'ai-fab'; fab.type = 'button'; fab.title = 'Trợ lý AI';
-      fab.className = 'fixed bottom-4 right-4 z-[65] w-14 h-14 rounded-full bg-gradient-to-br from-red-600 via-orange-500 to-amber-500 text-white shadow-2xl flex items-center justify-center active:scale-95 transition border-2 border-white/10';
+      fab.style.bottom = 'max(16px, calc(env(safe-area-inset-bottom) + 8px))';
+      fab.style.right = 'max(16px, env(safe-area-inset-right))';
+      fab.className = 'fixed bottom-4 right-4 z-[45] w-14 h-14 rounded-full bg-gradient-to-br from-red-600 via-orange-500 to-amber-500 text-white shadow-2xl flex items-center justify-center active:scale-95 transition border-2 border-white/10';
       fab.innerHTML = '<i class="fa-solid fa-robot text-xl"></i>';
       fab.onclick = () => toggleAiPanel();
       app.appendChild(fab);
@@ -11400,7 +11409,7 @@ Gầm: 6 tháng hoặc 10.000 km
           return `<button type="button" ${closed ? 'disabled' : `onclick="skpiToggleTech('${jsq(b.inv.id)}','${jsq(m.id)}')"`} title="${on && b.tech.implicit ? 'Tự lấy theo KTV tiếp nhận, bấm để xác nhận/sửa' : ''}" class="px-2 py-1 rounded-lg border text-[11px] font-semibold active:scale-95 ${cls}">${esc(m.name)}</button>`;
         }).join('');
         return `<div class="py-2 border-t border-gray-800 first:border-0">
-          <div class="flex items-center justify-between gap-2 text-xs">
+          <div class="flex items-center justify-between flex-wrap gap-x-2 gap-y-1.5 text-xs">
             <span class="min-w-0 truncate"><b class="text-amber-400">${esc(b.inv.plate)}</b> <span class="text-gray-500">${esc(b.inv.id)} · ${esc(b.inv.date)}</span>${b.inv.comeback ? ' <span class="text-[10px] px-1.5 rounded bg-red-950 text-red-300 border border-red-500/40">quay lại BH</span>' : ''}</span>
             <span class="font-mono shrink-0 ${b.labor > 0 ? 'text-gray-300' : 'text-red-400'}">${formatMoney(b.rev)} · ${b.labor > 0 ? 'công ' + shortMoney(b.labor) : 'chưa ghi công'}</span>
           </div>
@@ -11558,7 +11567,7 @@ Gầm: 6 tháng hoặc 10.000 km
       if (!inv || finIsShip(inv)) return '';
       let h = '';
       const names = convertToArray(inv.techNames, []).filter(Boolean);
-      if (names.length) h += `<span>•</span><span class="text-emerald-400"><i class="fa-solid fa-screwdriver-wrench mr-0.5 text-[9px]"></i>${esc(names.join(', '))}</span>`;
+      if (names.length) h += `<span>•</span><span class="text-emerald-400 min-w-0"><i class="fa-solid fa-screwdriver-wrench mr-0.5 text-[9px]"></i>${esc(names.join(', '))}</span>`;
       if (inv.comeback) h += `<span class="px-1.5 rounded bg-red-950 text-red-300 border border-red-500/40 font-semibold">Quay lại BH ${new Date(inv.comeback.at).toLocaleDateString('vi-VN')}</span>`;
       return h;
     }
