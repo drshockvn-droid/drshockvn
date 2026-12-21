@@ -403,6 +403,7 @@
                 <button onclick="filterInventorySelector('BOTHANG')" class="category-filter-btn px-2.5 py-1 bg-gray-800 text-gray-300 hover:bg-gray-700 rounded-lg font-medium shrink-0">Bố Thắng</button>
                 <button onclick="filterInventorySelector('ROTUYN')" class="category-filter-btn px-2.5 py-1 bg-gray-800 text-gray-300 hover:bg-gray-700 rounded-lg font-medium shrink-0">Rotuyn</button>
                 <button onclick="filterInventorySelector('GAM')" class="category-filter-btn px-2.5 py-1 bg-gray-800 text-gray-300 hover:bg-gray-700 rounded-lg font-medium shrink-0">Gầm</button>
+                <button onclick="filterInventorySelector('LOC')" class="category-filter-btn px-2.5 py-1 bg-gray-800 text-gray-300 hover:bg-gray-700 rounded-lg font-medium shrink-0">Lọc</button>
               </div>
 
               <!-- Ô TÌM PHỤ TÙNG -->
@@ -503,7 +504,7 @@
               <span class="text-xs font-bold text-orange-400 uppercase tracking-wider flex items-center gap-1.5 mr-1"><i class="fa-solid fa-chart-simple"></i>Tổng quan kho</span>
               <span id="inv-sum-value" class="text-[11px] px-2 py-0.5 rounded-lg bg-emerald-950/70 text-emerald-300 border border-emerald-500/30 font-semibold"></span>
               <span id="inv-sum-qty" class="text-[11px] px-2 py-0.5 rounded-lg bg-sky-950/70 text-sky-300 border border-sky-500/30 font-semibold"></span>
-              <span id="inv-sum-alert" class="text-[11px] px-2 py-0.5 rounded-lg bg-red-950/60 text-red-300 border border-red-500/30 font-semibold"></span>
+              <span id="inv-sum-alert" role="button" tabindex="0" title="Bấm để xem danh sách hàng sắp hết" onclick="event.stopPropagation(); openLowStockModal('all')" class="cursor-pointer hover:bg-red-900/60 text-[11px] px-2 py-0.5 rounded-lg bg-red-950/60 text-red-300 border border-red-500/30 font-semibold"></span>
               <span id="inv-sum-flow" class="hidden lg:inline text-[11px] px-2 py-0.5 rounded-lg bg-gray-900 text-gray-300 border border-gray-700"></span>
             </span>
             <span class="flex items-center gap-1.5 shrink-0 text-[10px] text-gray-400">
@@ -541,8 +542,8 @@
                 <div id="stat-total-stock-qty" class="text-lg sm:text-2xl font-black text-sky-400 font-mono">0</div>
               </div>
               <div class="mt-2 pt-2 border-t border-gray-700/60 flex items-center justify-between text-[11px]">
-                <span class="text-gray-400">Hết hàng: <strong id="stat-out-of-stock" class="text-red-400 font-bold font-mono">0</strong></span>
-                <span class="text-amber-400">Sắp hết (≤ 2): <strong id="stat-low-stock" class="font-bold font-mono">0</strong></span>
+                <button type="button" onclick="openLowStockModal('out')" class="text-gray-400 hover:underline" title="Xem danh sách hết hàng">Hết hàng: <strong id="stat-out-of-stock" class="text-red-400 font-bold font-mono">0</strong></button>
+                <button type="button" onclick="openLowStockModal('low')" class="text-amber-400 hover:underline" title="Xem danh sách hàng sắp hết">Sắp hết (≤ mức tối thiểu): <strong id="stat-low-stock" class="font-bold font-mono">0</strong> <i class="fa-solid fa-list text-[9px]"></i></button>
               </div>
             </div>
 
@@ -593,6 +594,10 @@
               </button>
               <button onclick="openModalAddInventory()" class="stock-manage-only px-2.5 py-1.5 bg-gray-800 hover:bg-gray-700 active:scale-95 text-amber-300 border border-amber-500/40 text-xs font-semibold rounded-xl shadow flex items-center gap-1 transition"><i class="fa-solid fa-box-open"></i><span>+ Mã Hàng Mới</span></button>
               <button onclick="openZaloModal()" class="admin-only px-2.5 py-1.5 bg-sky-700/80 hover:bg-sky-600 active:scale-95 text-white text-xs font-semibold rounded-xl shadow flex items-center gap-1 transition" title="Gửi tin vào nhóm Zalo đại lý"><i class="fa-solid fa-comment-dots"></i><span class="hidden sm:inline">Zalo Đại Lý</span></button>
+              <button onclick="triggerImportInventory()" class="admin-only px-2.5 py-1.5 bg-sky-700/80 hover:bg-sky-600 active:scale-95 text-white text-xs font-semibold rounded-xl shadow flex items-center gap-1 transition" title="Nhập danh sách mã hàng / bảng giá từ file Excel">
+                <i class="fa-solid fa-file-import"></i><span class="hidden sm:inline">Nhập Excel</span>
+              </button>
+              <input type="file" id="import-inventory-input" accept=".xlsx,.xls,.csv" class="hidden" onchange="importInventoryFromExcel(event)">
               <button id="btn-export-inventory-trigger" onclick="exportInventoryToExcel()" class="stock-manage-only px-2.5 py-1.5 bg-emerald-700/80 hover:bg-emerald-600 active:scale-95 text-white text-xs font-semibold rounded-xl shadow flex items-center gap-1 transition">
                 <i class="fa-solid fa-file-excel"></i><span class="hidden sm:inline">Xuất Kho</span>
               </button>
@@ -1224,6 +1229,7 @@ Gầm: 6 tháng hoặc 10.000 km
               <option value="BOTHANG">Bố Thắng / Đĩa Phanh</option>
               <option value="ROTUYN">Rotuyn & Cao su gầm</option>
               <option value="GAM">Hệ thống gầm / Càng A</option>
+              <option value="LOC">Lọc (nhớt, gió, điều hòa, hộp số)</option>
               <option value="KHAC">Phụ tùng khác</option>
             </select>
           </div>
@@ -1325,6 +1331,14 @@ Gầm: 6 tháng hoặc 10.000 km
           </div>
           <input type="text" id="inv-stock-reason" placeholder="Lý do điều chỉnh tồn (VD: kiểm kê, hàng lỗi, nhập sai...)"
             class="hidden mt-2 w-full bg-gray-800 border border-amber-500/40 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-amber-500">
+        </div>
+
+        <div class="bg-amber-950/20 p-2.5 rounded-xl border border-amber-800/40">
+          <label class="block text-[10px] font-bold uppercase tracking-wider text-amber-300 mb-1">
+            <i class="fa-solid fa-bell mr-0.5"></i>Tồn Tối Thiểu (báo sắp hết) <span class="normal-case text-gray-500 font-normal">— tồn ≤ số này thì vào danh sách "Hàng sắp hết". Để trống = mặc định 2, nhập 0 = không báo</span>
+          </label>
+          <input type="number" step="0.5" min="0" id="inv-edit-minstock" placeholder="Mặc định 2" autocomplete="off"
+            class="w-full bg-gray-800 border border-gray-700 rounded-xl px-2.5 py-2 text-center text-sm font-bold text-amber-300 focus:outline-none focus:border-amber-500">
         </div>
       </div>
 
@@ -1575,6 +1589,26 @@ Gầm: 6 tháng hoặc 10.000 km
     </div>
   </div>
 
+  <!-- ================= MODAL HÀNG SẮP HẾT ================= -->
+  <div id="low-stock-modal" class="fixed inset-0 z-50 bg-black/85 hidden flex items-center justify-center p-3 overflow-y-auto">
+    <div class="bg-gray-900 border border-gray-700 text-gray-100 rounded-2xl w-full max-w-2xl p-4 shadow-2xl my-auto max-h-[92vh] overflow-y-auto custom-scrollbar">
+      <div class="flex items-center justify-between border-b border-gray-800 pb-2.5 mb-3 gap-2">
+        <h3 class="text-sm font-bold text-amber-400 flex items-center gap-2"><i class="fa-solid fa-triangle-exclamation"></i>Hàng Sắp Hết <span id="ls-count" class="text-[10px] px-1.5 py-0.5 rounded-full bg-gray-800 text-gray-300 border border-gray-700"></span></h3>
+        <div class="flex items-center gap-1.5">
+          <button type="button" onclick="copyLowStockList()" class="px-2.5 py-1.5 bg-gray-800 hover:bg-gray-700 text-sky-300 border border-sky-500/40 text-xs font-semibold rounded-xl flex items-center gap-1"><i class="fa-solid fa-copy"></i><span class="hidden sm:inline">Sao chép để đặt hàng</span><span class="sm:hidden">Sao chép</span></button>
+          <button onclick="document.getElementById('low-stock-modal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-gray-800 text-gray-400 hover:text-white flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+      </div>
+      <p class="text-[10px] text-gray-500 mb-2.5">Món có tồn ≤ mức tối thiểu của từng mã (chưa đặt thì mặc định 2). Đổi mức tối thiểu: bấm vào món → ô "Tồn Tối Thiểu".</p>
+      <div class="flex items-center gap-1.5 mb-2.5 text-[11px]">
+        <button type="button" id="ls-filter-all" onclick="setLowStockFilter('all')" class="px-2.5 py-1 rounded-lg border font-semibold">Tất cả</button>
+        <button type="button" id="ls-filter-out" onclick="setLowStockFilter('out')" class="px-2.5 py-1 rounded-lg border font-semibold">Hết hàng</button>
+        <button type="button" id="ls-filter-low" onclick="setLowStockFilter('low')" class="px-2.5 py-1 rounded-lg border font-semibold">Sắp hết</button>
+      </div>
+      <div id="ls-body" class="space-y-1.5 text-xs"></div>
+    </div>
+  </div>
+
   <!-- ================= MODAL CHI TIẾT PHIẾU NHẬP ================= -->
   <div id="receipt-detail-modal" class="fixed inset-0 z-50 bg-black/85 hidden flex items-center justify-center p-3 overflow-y-auto">
     <div class="bg-gray-900 border border-gray-700 text-gray-100 rounded-2xl w-full max-w-lg p-4 shadow-2xl my-auto max-h-[92vh] overflow-y-auto custom-scrollbar">
@@ -1814,6 +1848,11 @@ Gầm: 6 tháng hoặc 10.000 km
 
     function esc(s) {
       return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+    // Giá trị đặt trong chuỗi '...' của onclick="..." : esc() thôi KHÔNG đủ (trình duyệt đổi &#39; lại thành ' trước khi chạy mã).
+    // jsq() thoát cho chuỗi JS trước rồi mới thoát HTML -> mã hàng / mã bill có ký tự lạ không thể chèn mã độc.
+    function jsq(s) {
+      return esc(String(s == null ? '' : s).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\r/g, '\\r').replace(/\n/g, '\\n').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029'));
     }
 
     function convertToArray(val, fallback = []) {
@@ -2438,7 +2477,16 @@ Gầm: 6 tháng hoặc 10.000 km
       showConfirmModal(
         'Đẩy Dữ Liệu Máy Này Lên Mây',
         'Toàn bộ dữ liệu trên máy này sẽ GHI ĐÈ dữ liệu trên đám mây (mọi máy khác sẽ nhận theo). Chỉ làm khi chắc chắn dữ liệu trên máy này là bản đúng. Tiếp tục?',
-        () => {
+        async () => {
+          // Chặn máy đang giữ dữ liệu CŨ (ít hóa đơn / ít mã hàng / ít nhật ký hơn đám mây) ghi đè làm mất dữ liệu mới
+          try {
+            const [ci, cv, cl] = await Promise.all(['garage/inventory', 'garage/invoices', 'garage/stockLogs'].map(k => firebaseDb.ref(k).once('value').then(s => convertToArray(s.val(), []).length)));
+            const fewer = [];
+            if (invoiceList.length < cv) fewer.push(`hóa đơn ${invoiceList.length}/${cv}`);
+            if (inventoryList.length < ci) fewer.push(`mã hàng ${inventoryList.length}/${ci}`);
+            if (stockLogList.length < cl) fewer.push(`nhật ký kho ${stockLogList.length}/${cl}`);
+            if (fewer.length) { showNotification('Đã CHẶN: máy này có ít dữ liệu hơn đám mây (' + fewer.join(', ') + '). Đẩy lên sẽ làm mất dữ liệu mới. Hãy tải lại app trên máy này trước.', 'error'); return; }
+          } catch (e) { showNotification('Không kiểm tra được dữ liệu trên đám mây, chưa đẩy gì. Vui lòng thử lại!', 'error'); return; }
           Promise.all([
             firebaseDb.ref('garage/inventory').set(inventoryList),
             firebaseDb.ref('garage/invoices').set(invoiceList),
@@ -2538,8 +2586,18 @@ Gầm: 6 tháng hoặc 10.000 km
       }
     }
 
+    // Dữ liệu chỉ Chủ Xưởng / Kế toán được xem (tài chính, công nợ) có bản lưu tạm trên máy.
+    // Máy dùng chung: người sau đăng nhập bằng tài khoản khác thì xoá bản lưu tạm đó khỏi máy.
+    function clearRestrictedLocalData(role) {
+      try {
+        if (role !== 'admin') { localStorage.removeItem('drshock_finance'); financeData = {}; }
+        if (role !== 'admin' && role !== 'ketoan') { localStorage.removeItem('drshock_debt'); debtData = { partners: {}, payments: {} }; }
+      } catch (e) {}
+    }
+
     function enterApp(user) {
       currentLoggedInUser = user;
+      clearRestrictedLocalData(user.role);
       const pass = document.getElementById('login-pass-input'); if (pass) pass.value = '';
       document.getElementById('login-error-msg').classList.add('hidden');
       document.getElementById('login-screen').classList.add('hidden');
@@ -2601,6 +2659,7 @@ Gầm: 6 tháng hoặc 10.000 km
 
     async function handleLogout() {
       try { sessionStorage.removeItem('drshock_session_uid'); } catch (e) {}
+      clearRestrictedLocalData('');
       try { await Promise.race([pushOnLogout(), new Promise(r => setTimeout(r, 2500))]); } catch (e) {}
       if (firebaseAuth) firebaseAuth.signOut().then(() => location.reload()).catch(() => location.reload());
       else location.reload();
@@ -3088,7 +3147,7 @@ Gầm: 6 tháng hoặc 10.000 km
     const debInventorySearch = debounce(() => renderInventoryTable(), 120);
     const debCustomerSearch = debounce(() => renderCustomerAndReports(), 120);
 
-    const CAT_LABELS = { PHUOC: 'phuoc nang cap bao duong', NHOT: 'nhot dau bao duong', BOTHANG: 'bo thang dia phanh', ROTUYN: 'rotuyn cao su gam', GAM: 'he thong gam cang a', KHAC: 'phu tung khac' };
+    const CAT_LABELS = { PHUOC: 'phuoc nang cap bao duong', NHOT: 'nhot dau bao duong', BOTHANG: 'bo thang dia phanh', ROTUYN: 'rotuyn cao su gam', GAM: 'he thong gam cang a', LOC: 'loc nhot loc gio loc dieu hoa loc hop so loc nhien lieu', KHAC: 'phu tung khac' };
 
     function makeHay(parts) {
       const arr = parts.filter(Boolean).map(String);
@@ -3172,23 +3231,23 @@ Gầm: 6 tháng hoặc 10.000 km
     let partSugIdx = -1;
 
     function partSuggestItem(item, tokens) {
-      const qty = parseFloat(item.stock) || 0, out = qty <= 0, low = qty <= 2;
+      const qty = parseFloat(item.stock) || 0, out = qty <= 0, low = isLowStock(item);
       const inBill = currentQuoteItems.find(i => i.id === item.id);
       return `
-        <div data-pid="${item.id}" onclick="selectSuggestedPart('${item.id}')"
+        <div data-pid="${esc(item.id)}" onclick="selectSuggestedPart('${jsq(item.id)}')"
           class="p-2.5 sm:p-3 hover:bg-gray-800/90 active:bg-gray-700 cursor-pointer flex items-center justify-between gap-2.5 transition ${out ? 'opacity-60' : ''}">
           ${productThumbHtml(item, 'w-11 h-11')}
           <div class="min-w-0 flex-1">
             <div class="flex items-center gap-1.5 flex-wrap">
               <span class="text-xs sm:text-sm font-bold text-white">${highlightMatch(item.name, tokens)}</span>
               <span class="text-[10px] font-mono px-1.5 rounded bg-gray-800 text-gray-300 border border-gray-700">${highlightMatch(item.id, tokens)}</span>
-              <span class="text-[10px] px-1.5 rounded bg-orange-950/60 text-orange-400 border border-orange-500/30">${item.cat || 'PHUOC'}</span>
+              <span class="text-[10px] px-1.5 rounded bg-orange-950/60 text-orange-400 border border-orange-500/30">${esc(item.cat || 'PHUOC')}</span>
               ${inBill ? `<span class="text-[10px] px-1.5 rounded bg-emerald-950/70 text-emerald-300 border border-emerald-500/30 font-bold">Trong bill ×${formatStockQty(inBill.qty)}</span>` : ''}
             </div>
             <div class="flex items-center gap-2 text-xs mt-1">
               <span class="font-bold text-amber-400 font-mono">${formatMoney(item.price)} đ</span>
               <span class="text-gray-500">•</span>
-              <span class="text-[11px] ${(out || low) ? 'text-red-400 font-semibold' : 'text-sky-400'}">${out ? 'Hết hàng' : `Tồn: <strong>${formatStockQty(item.stock)}</strong> ${item.unit || 'Cái'}`}</span>
+              <span class="text-[11px] ${(out || low) ? 'text-red-400 font-semibold' : 'text-sky-400'}">${out ? 'Hết hàng' : `Tồn: <strong>${formatStockQty(item.stock)}</strong> ${esc(item.unit || 'Cái')}`}</span>
             </div>
           </div>
           <button type="button" class="shrink-0 px-2.5 py-1.5 bg-red-600 hover:bg-red-500 text-white rounded-lg text-xs font-bold shadow flex items-center gap-1">
@@ -3439,7 +3498,7 @@ Gầm: 6 tháng hoặc 10.000 km
       if (!sel) return;
       const filtered = (cat === 'ALL') ? inventoryList : inventoryList.filter(i => i.cat === cat);
       sel.innerHTML = `<option value="">-- Chọn phụ tùng từ kho (${filtered.length}) --</option>` + 
-        filtered.map(i => `<option value="${esc(i.id)}">${esc(i.name)} [Tồn: ${formatStockQty(i.stock)} ${i.unit || 'Cái'}] - ${formatMoney(i.price)} đ</option>`).join('');
+        filtered.map(i => `<option value="${esc(i.id)}">${esc(i.name)} [Tồn: ${formatStockQty(i.stock)} ${esc(i.unit || 'Cái')}] - ${formatMoney(i.price)} đ</option>`).join('');
     }
 
     function filterInventorySelector(cat) {
@@ -3506,7 +3565,7 @@ Gầm: 6 tháng hoặc 10.000 km
               <input type="number" min="0.5" step="0.5" value="${item.qty}" onfocus="this.select()" oninput="updateItemQtyDirect(${idx}, this.value)" 
                 class="w-12 bg-gray-900 border border-gray-700 rounded text-center text-xs py-0.5 text-white font-bold">
               <button onclick="adjustQuoteQty(${idx}, 0.5)" class="w-7 h-6 bg-gray-700 hover:bg-gray-600 rounded text-emerald-400 font-bold flex items-center justify-center text-[11px]">+0.5</button>
-              <span class="text-[10px] text-amber-400 font-bold px-1.5 py-0.5 rounded bg-gray-900 border border-gray-700/60">${item.unit || 'Cái'}</span>
+              <span class="text-[10px] text-amber-400 font-bold px-1.5 py-0.5 rounded bg-gray-900 border border-gray-700/60">${esc(item.unit || 'Cái')}</span>
             </div>
 
             <div class="flex items-center space-x-1.5 text-right">
@@ -4200,20 +4259,20 @@ Gầm: 6 tháng hoặc 10.000 km
       container.innerHTML = shownInv.map(inv => {
         const actionButtons = canManageInvoices ? `
           <div class="flex items-center gap-1.5 mt-1">
-            <button onclick="viewInvoiceDetail('${inv.id}')" title="Xem & In" class="px-2.5 py-1 bg-gray-700 hover:bg-gray-600 active:scale-95 text-amber-300 rounded-lg text-[11px] font-semibold flex items-center gap-1">
+            <button onclick="viewInvoiceDetail('${jsq(inv.id)}')" title="Xem & In" class="px-2.5 py-1 bg-gray-700 hover:bg-gray-600 active:scale-95 text-amber-300 rounded-lg text-[11px] font-semibold flex items-center gap-1">
               <i class="fa-solid fa-print"></i>In
             </button>
             ${typeof skpiComebackBtn === 'function' ? skpiComebackBtn(inv) : ''}
-            <button onclick="openEditInvoiceModal('${inv.id}')" title="Chỉnh sửa hóa đơn" class="px-2 py-1 bg-amber-500/20 hover:bg-amber-500/30 active:scale-95 text-amber-300 border border-amber-500/40 rounded-lg text-[11px] font-semibold flex items-center gap-1">
+            <button onclick="openEditInvoiceModal('${jsq(inv.id)}')" title="Chỉnh sửa hóa đơn" class="px-2 py-1 bg-amber-500/20 hover:bg-amber-500/30 active:scale-95 text-amber-300 border border-amber-500/40 rounded-lg text-[11px] font-semibold flex items-center gap-1">
               <i class="fa-solid fa-pen-to-square"></i>Sửa
             </button>
-            <button onclick="deleteInvoice('${inv.id}')" title="Xóa hóa đơn & hoàn kho" class="w-7 h-7 bg-gray-800 hover:bg-red-950/60 active:scale-95 text-gray-400 hover:text-red-400 border border-gray-700 rounded-lg flex items-center justify-center text-xs transition">
+            <button onclick="deleteInvoice('${jsq(inv.id)}')" title="Xóa hóa đơn & hoàn kho" class="w-7 h-7 bg-gray-800 hover:bg-red-950/60 active:scale-95 text-gray-400 hover:text-red-400 border border-gray-700 rounded-lg flex items-center justify-center text-xs transition">
               <i class="fa-solid fa-trash-can"></i>
             </button>
           </div>
         ` : `
           <div class="flex items-center gap-1.5 mt-1">
-            <button onclick="viewInvoiceDetail('${inv.id}')" class="px-2.5 py-1 bg-gray-700 hover:bg-gray-600 active:scale-95 text-amber-300 rounded-lg text-[11px] font-semibold flex items-center gap-1 ml-auto">
+            <button onclick="viewInvoiceDetail('${jsq(inv.id)}')" class="px-2.5 py-1 bg-gray-700 hover:bg-gray-600 active:scale-95 text-amber-300 rounded-lg text-[11px] font-semibold flex items-center gap-1 ml-auto">
               <i class="fa-solid fa-print"></i>In
             </button>
           </div>
@@ -4226,12 +4285,12 @@ Gầm: 6 tháng hoặc 10.000 km
         if (pay.debt) {
           const canCollect = canAccessDebt() && pay.remain > 0;
           payBadge = pay.remain > 0
-            ? `<button type="button" ${canCollect ? `onclick="openDebtPayForInvoice('${inv.id}')" title="Ghi phiếu thu khi khách / đại lý trả nợ"` : 'disabled'} class="mt-1 ml-auto block text-[10px] px-2 py-0.5 rounded-md bg-red-950/80 text-red-300 border border-red-500/40 font-semibold ${canCollect ? 'hover:bg-red-900/80 active:scale-95' : 'cursor-default'}">
+            ? `<button type="button" ${canCollect ? `onclick="openDebtPayForInvoice('${jsq(inv.id)}')" title="Ghi phiếu thu khi khách / đại lý trả nợ"` : 'disabled'} class="mt-1 ml-auto block text-[10px] px-2 py-0.5 rounded-md bg-red-950/80 text-red-300 border border-red-500/40 font-semibold ${canCollect ? 'hover:bg-red-900/80 active:scale-95' : 'cursor-default'}">
                 <i class="fa-solid fa-file-signature mr-0.5"></i>Ghi nợ · còn <b>${formatMoney(pay.remain)}</b>
               </button>${pay.dep ? `<div class="mt-0.5 text-[10px] text-gray-400">Trả trước ${formatMoney(pay.dep)}</div>` : ''}`
             : `<span class="mt-1 inline-block text-[10px] px-2 py-0.5 rounded-md bg-emerald-950/70 text-emerald-300 border border-emerald-500/30 font-semibold"><i class="fa-solid fa-circle-check mr-0.5"></i>Nợ đã thu đủ${pay.settledAt ? ' ' + viDate(pay.settledAt) : ''}</span>`;
         } else if (pay.deposit) {
-          payBadge = `<button type="button" ${canAcct ? `onclick="markInvoicePaid('${inv.id}')" title="Bấm khi khách đã trả nốt phần còn lại"` : 'disabled'} class="mt-1 ml-auto block text-[10px] px-2 py-0.5 rounded-md bg-amber-950/80 text-amber-300 border border-amber-500/40 font-semibold ${canAcct ? 'hover:bg-amber-900/80 active:scale-95' : 'cursor-default'}">
+          payBadge = `<button type="button" ${canAcct ? `onclick="markInvoicePaid('${jsq(inv.id)}')" title="Bấm khi khách đã trả nốt phần còn lại"` : 'disabled'} class="mt-1 ml-auto block text-[10px] px-2 py-0.5 rounded-md bg-amber-950/80 text-amber-300 border border-amber-500/40 font-semibold ${canAcct ? 'hover:bg-amber-900/80 active:scale-95' : 'cursor-default'}">
               <i class="fa-solid fa-hand-holding-dollar mr-0.5"></i>Cọc ${formatMoney(pay.dep)}${pay.depositAt ? ' (' + viDate(pay.depositAt) + ')' : ''} · còn <b class="text-red-300">${formatMoney(pay.remain)}</b>
             </button>`;
         } else {
@@ -4243,10 +4302,10 @@ Gầm: 6 tháng hoặc 10.000 km
         const taxNo = String(inv.taxInvoiceNo || '').trim();
         const taxDate = inv.taxInvoiceDate ? new Date(inv.taxInvoiceDate).toLocaleDateString('vi-VN') : '';
         const taxBtn = taxNo
-          ? `<button type="button" ${canAcct ? `onclick="openTaxInvoiceModal('${inv.id}')"` : 'disabled'} title="${taxDate ? 'Xuất ngày ' + taxDate : ''}" class="mt-1.5 w-full text-[10px] px-2 py-1 rounded-lg bg-sky-950/70 text-sky-300 border border-sky-500/40 font-semibold flex items-center justify-center gap-1 ${canAcct ? 'hover:bg-sky-900/70 active:scale-95' : 'cursor-default'}">
+          ? `<button type="button" ${canAcct ? `onclick="openTaxInvoiceModal('${jsq(inv.id)}')"` : 'disabled'} title="${taxDate ? 'Xuất ngày ' + taxDate : ''}" class="mt-1.5 w-full text-[10px] px-2 py-1 rounded-lg bg-sky-950/70 text-sky-300 border border-sky-500/40 font-semibold flex items-center justify-center gap-1 ${canAcct ? 'hover:bg-sky-900/70 active:scale-95' : 'cursor-default'}">
               <i class="fa-solid fa-file-circle-check"></i>HĐ: <span class="font-mono font-black tracking-wide">${esc(taxNo)}</span>
             </button>`
-          : `<button type="button" ${canAcct ? `onclick="openTaxInvoiceModal('${inv.id}')" title="Bấm để nhập số hóa đơn thuế"` : 'disabled'} class="mt-1.5 w-full text-[10px] px-2 py-1 rounded-lg bg-gray-900 text-gray-400 border border-dashed border-gray-600 font-semibold flex items-center justify-center gap-1 ${canAcct ? 'hover:text-sky-300 hover:border-sky-500/60 active:scale-95' : 'cursor-default'}">
+          : `<button type="button" ${canAcct ? `onclick="openTaxInvoiceModal('${jsq(inv.id)}')" title="Bấm để nhập số hóa đơn thuế"` : 'disabled'} class="mt-1.5 w-full text-[10px] px-2 py-1 rounded-lg bg-gray-900 text-gray-400 border border-dashed border-gray-600 font-semibold flex items-center justify-center gap-1 ${canAcct ? 'hover:text-sky-300 hover:border-sky-500/60 active:scale-95' : 'cursor-default'}">
               <i class="fa-solid fa-file-circle-exclamation text-red-400"></i>Chưa xuất HĐ${canAcct ? ' <i class="fa-solid fa-pen text-[9px] ml-0.5"></i>' : ''}
             </button>`;
 
@@ -4314,7 +4373,7 @@ Gầm: 6 tháng hoặc 10.000 km
       const sel = document.getElementById('edit-inv-add-select');
       if (sel) {
         sel.innerHTML = `<option value="">-- Chọn phụ tùng từ kho để thêm --</option>` + 
-          inventoryList.map(p => `<option value="${esc(p.id)}">${esc(p.name)} [Tồn: ${formatStockQty(p.stock)} ${p.unit || 'Cái'}] - ${formatMoney(p.price)} đ</option>`).join('');
+          inventoryList.map(p => `<option value="${esc(p.id)}">${esc(p.name)} [Tồn: ${formatStockQty(p.stock)} ${esc(p.unit || 'Cái')}] - ${formatMoney(p.price)} đ</option>`).join('');
       }
 
       renderEditInvoiceItems();
@@ -4597,6 +4656,90 @@ Gầm: 6 tháng hoặc 10.000 km
     // ==========================================
     // TAB 3: KHO PHỤ TÙNG
     // ==========================================
+    // ===== TỒN TỐI THIỂU & HÀNG SẮP HẾT =====
+    // Mỗi mã hàng có thể có trường minStock (tồn tối thiểu). Chưa đặt -> mặc định 2 (như trước đây).
+    // Đặt 0 -> không báo "sắp hết" (chỉ báo khi hết hẳn).
+    const DEFAULT_MIN_STOCK = 2;
+    function stockMinOf(p) {
+      if (!p || p.minStock === undefined || p.minStock === null || p.minStock === '') return DEFAULT_MIN_STOCK;
+      const v = parseFloat(p.minStock);
+      return isNaN(v) || v < 0 ? DEFAULT_MIN_STOCK : v;
+    }
+    function hasCustomMin(p) { return !!p && p.minStock !== undefined && p.minStock !== null && p.minStock !== '' && !isNaN(parseFloat(p.minStock)); }
+    function isLowStock(p) { return (parseFloat(p && p.stock) || 0) <= stockMinOf(p); }
+
+    let lowStockFilter = 'all';
+    // Nhà cung cấp gần nhất của từng mã (lấy từ phiếu nhập mới nhất có mã đó)
+    function lastSupplierMap() {
+      const m = {};
+      receiptList.slice().sort((a, b) => (b.ts || 0) - (a.ts || 0)).forEach(r => {
+        if (!r || !r.supplier) return;
+        convertToArray(r.items, []).forEach(it => { if (it && it.id != null && !m[it.id]) m[it.id] = { supplier: r.supplier, ts: r.ts || 0 }; });
+      });
+      return m;
+    }
+    function lowStockItems(filter) {
+      return inventoryList.filter(p => {
+        const qty = parseFloat(p.stock) || 0;
+        if (filter === 'out') return qty <= 0;
+        if (filter === 'low') return qty > 0 && isLowStock(p);
+        return qty <= 0 || isLowStock(p);
+      }).sort((a, b) => {
+        const qa = parseFloat(a.stock) || 0, qb = parseFloat(b.stock) || 0;
+        return (qa - stockMinOf(a)) - (qb - stockMinOf(b)) || String(a.name).localeCompare(String(b.name), 'vi');
+      });
+    }
+    function setLowStockFilter(f) { lowStockFilter = f; renderLowStockModal(); }
+    function openLowStockModal(f) {
+      lowStockFilter = f || 'all';
+      renderLowStockModal();
+      document.getElementById('low-stock-modal').classList.remove('hidden');
+    }
+    function renderLowStockModal() {
+      const body = document.getElementById('ls-body');
+      if (!body) return;
+      ['all', 'out', 'low'].forEach(k => {
+        const b = document.getElementById('ls-filter-' + k);
+        if (b) b.className = 'px-2.5 py-1 rounded-lg border font-semibold ' + (k === lowStockFilter ? 'bg-amber-600 text-white border-amber-500' : 'bg-gray-800 text-gray-300 border-gray-700');
+      });
+      const items = lowStockItems(lowStockFilter);
+      document.getElementById('ls-count').textContent = items.length + ' mã';
+      const mgr = currentLoggedInUser && (currentLoggedInUser.role === 'admin' || currentLoggedInUser.role === 'stock');
+      const sup = mgr ? lastSupplierMap() : {};
+      if (!items.length) { body.innerHTML = '<div class="p-6 text-center text-gray-500 italic bg-gray-800/30 rounded-xl">Không có món nào ' + (lowStockFilter === 'out' ? 'hết hàng' : 'sắp hết') + '. 👍</div>'; return; }
+      body.innerHTML = items.map(p => {
+        const qty = parseFloat(p.stock) || 0, min = stockMinOf(p), out = qty <= 0;
+        const need = Math.max(0, Math.round((min - qty) * 10) / 10);
+        const s = sup[p.id];
+        return `<div ${mgr ? `onclick="document.getElementById('low-stock-modal').classList.add('hidden'); openModalEditInventory('${jsq(p.id)}')" role="button"` : ''} class="flex items-center justify-between gap-2 p-2.5 rounded-xl border ${out ? 'bg-red-950/30 border-red-500/30' : 'bg-amber-950/20 border-amber-500/20'} ${mgr ? 'cursor-pointer hover:bg-gray-800/60' : ''}">
+          <div class="min-w-0 flex-1">
+            <div class="font-bold text-white truncate">${esc(p.name)}</div>
+            <div class="text-[10px] text-gray-400 mt-0.5"><span class="font-mono">${esc(p.id)}</span> · ${esc(p.cat || 'PHUOC')}${s ? ` · <i class="fa-solid fa-truck text-[9px]"></i> ${esc(s.supplier)}` : ''}</div>
+          </div>
+          <div class="text-right shrink-0">
+            <div class="font-mono font-bold ${out ? 'text-red-400' : 'text-amber-300'}">${out ? 'HẾT' : formatStockQty(qty)} <span class="text-[10px] text-gray-400 font-normal">/ tối thiểu ${formatStockQty(min)}${hasCustomMin(p) ? '' : ' (mặc định)'}</span></div>
+            ${need > 0 ? `<div class="text-[10px] text-sky-300">cần thêm ≥ ${formatStockQty(need)} ${esc(p.unit || 'Cái')}</div>` : ''}
+          </div>
+        </div>`;
+      }).join('');
+    }
+    function copyLowStockList() {
+      const items = lowStockItems(lowStockFilter);
+      if (!items.length) { showNotification('Danh sách trống, không có gì để sao chép.', 'info'); return; }
+      const mgr = currentLoggedInUser && (currentLoggedInUser.role === 'admin' || currentLoggedInUser.role === 'stock');
+      const sup = mgr ? lastSupplierMap() : {};
+      const groups = {};
+      items.forEach(p => { const k = (sup[p.id] && sup[p.id].supplier) || 'Chưa rõ NCC'; (groups[k] = groups[k] || []).push(p); });
+      const text = 'HÀNG SẮP HẾT (' + new Date().toLocaleDateString('vi-VN') + ')\n' + Object.keys(groups).map(g =>
+        (mgr ? '\n[' + g + ']\n' : '\n') + groups[g].map(p => {
+          const qty = parseFloat(p.stock) || 0, min = stockMinOf(p);
+          return '- ' + p.id + ' ' + p.name + ': còn ' + formatStockQty(qty) + ' ' + (p.unit || 'Cái') + ' (tối thiểu ' + formatStockQty(min) + ')';
+        }).join('\n')).join('\n');
+      const done = () => showNotification('Đã sao chép danh sách hàng sắp hết!', 'success');
+      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, () => fallbackCopy(text, done));
+      else fallbackCopy(text, done);
+    }
+
     function updateInventoryOverviewStats() {
       const isStockManager = currentLoggedInUser && (currentLoggedInUser.role === 'admin' || currentLoggedInUser.role === 'stock');
       
@@ -4615,8 +4758,8 @@ Gầm: 6 tháng hoặc 10.000 km
         totalStockCost += (qty * cost);
         totalStockRetail += (qty * price);
 
-        if (qty === 0) outOfStockCount++;
-        else if (qty <= 2) lowStockCount++;
+        if (qty <= 0) outOfStockCount++;
+        else if (isLowStock(p)) lowStockCount++;
       });
 
       const estimatedProfit = Math.max(0, totalStockRetail - totalStockCost);
@@ -4717,6 +4860,8 @@ Gầm: 6 tháng hoặc 10.000 km
         alertEl.classList.toggle('hidden', !outOfStockCount && !lowStockCount);
         alertEl.innerHTML = '<i class="fa-solid fa-triangle-exclamation mr-1"></i>Hết <b class="font-mono">' + outOfStockCount + '</b> · Sắp hết <b class="font-mono">' + lowStockCount + '</b>';
       }
+      const lsModal = document.getElementById('low-stock-modal');
+      if (lsModal && !lsModal.classList.contains('hidden')) renderLowStockModal();
       setTxt('inv-sum-flow', '<i class="fa-solid fa-arrow-down text-amber-400 mr-0.5"></i>Nhập ' + formatStockQty(totalImportQty) + ' · <i class="fa-solid fa-arrow-up text-rose-400 mr-0.5"></i>Xuất ' + formatStockQty(totalExportQty) + ' món');
     }
 
@@ -4798,7 +4943,7 @@ Gầm: 6 tháng hoặc 10.000 km
       if (desktopTbody && !desk) desktopTbody.innerHTML = '';
       if (mobileContainer && !desk) {
         mobileContainer.innerHTML = shownInvt.map(p => {
-          const isLow = (p.stock <= 2);
+          const isLow = isLowStock(p);
           const unitStr = p.unit || 'Cái';
 
           const costGrid = isStockManager ? `
@@ -4827,14 +4972,14 @@ Gầm: 6 tháng hoặc 10.000 km
 
           const actionRow = isStockManager ? `
             <div class="flex items-center justify-between gap-1.5 pt-1">
-              <button onclick="openModalEditInventory('${p.id}')" 
+              <button onclick="openModalEditInventory('${jsq(p.id)}')" 
                 class="flex-1 py-2 bg-amber-500/20 hover:bg-amber-500/30 active:scale-95 text-amber-300 border border-amber-500/40 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1">
                 <i class="fa-solid fa-pen-to-square"></i>Sửa Thông Tin
               </button>
 
               
 
-              <button onclick="deleteInventoryItem('${p.id}')" title="Xóa phụ tùng" 
+              <button onclick="deleteInventoryItem('${jsq(p.id)}')" title="Xóa phụ tùng" 
                 class="w-8 h-8 bg-gray-800 hover:bg-red-950/60 active:scale-90 text-gray-500 hover:text-red-400 rounded-xl border border-gray-700 flex items-center justify-center text-xs shrink-0 transition">
                 <i class="fa-solid fa-trash-can"></i>
               </button>
@@ -4848,8 +4993,8 @@ Gầm: 6 tháng hoặc 10.000 km
                 <div class="min-w-0 flex-1">
                   <h3 class="text-xs sm:text-sm font-bold text-white leading-snug">${esc(p.name)}</h3>
                   <div class="flex items-center gap-1.5 mt-0.5 flex-wrap">
-                    <span class="text-[10px] font-mono font-bold text-gray-400">${p.id}</span>
-                    <span class="text-[10px] px-1.5 py-0.2 rounded bg-orange-950/60 text-orange-400 border border-orange-500/30 font-semibold">${p.cat || 'PHUOC'}</span>
+                    <span class="text-[10px] font-mono font-bold text-gray-400">${esc(p.id)}</span>
+                    <span class="text-[10px] px-1.5 py-0.2 rounded bg-orange-950/60 text-orange-400 border border-orange-500/30 font-semibold">${esc(p.cat || 'PHUOC')}</span>
                     <span class="text-[10px] px-1.5 py-0.2 rounded bg-amber-950/60 text-amber-300 border border-amber-500/30 font-bold uppercase">ĐVT: ${unitStr}</span>
                   </div>
                 </div>
@@ -4876,21 +5021,21 @@ Gầm: 6 tháng hoặc 10.000 km
                 <td class="py-2 px-3 text-center">${productThumbHtml(p, 'w-10 h-10 inline-flex')}</td>
                 <td class="py-2.5 px-3 font-mono font-bold text-gray-400">${esc(p.id)}</td>
                 <td class="py-2.5 px-3 font-bold text-white">${esc(p.name)}</td>
-                <td class="py-2.5 px-3 text-xs text-orange-400 font-medium">${p.cat || 'PHUOC'}</td>
+                <td class="py-2.5 px-3 text-xs text-orange-400 font-medium">${esc(p.cat || 'PHUOC')}</td>
                 <td class="py-2.5 px-3 text-center">
-                  <span class="px-2 py-0.5 rounded bg-amber-950/60 text-amber-300 border border-amber-500/30 text-xs font-bold">${p.unit || 'Cái'}</span>
+                  <span class="px-2 py-0.5 rounded bg-amber-950/60 text-amber-300 border border-amber-500/30 text-xs font-bold">${esc(p.unit || 'Cái')}</span>
                 </td>
                 <td class="py-2.5 px-3 text-right font-mono text-emerald-400 font-semibold">${formatMoney(p.costPrice || 0)} đ</td>
                 <td class="py-2.5 px-3 text-right font-mono font-bold text-amber-400">${formatMoney(p.price || 0)} đ${parseCurrencyNumber(p.dealerPrice) > 0 ? `<span class="block text-[10px] text-emerald-300 font-mono font-semibold"><i class="fa-solid fa-handshake text-[9px] mr-0.5"></i>ĐL: ${formatMoney(p.dealerPrice)} đ</span>` : ''}</td>
-                <td class="py-2.5 px-3 text-center font-bold ${p.stock <= 2 ? 'text-red-500' : 'text-sky-400'}">${formatStockQty(p.stock)}</td>
+                <td class="py-2.5 px-3 text-center font-bold ${isLowStock(p) ? 'text-red-500' : 'text-sky-400'}">${formatStockQty(p.stock)}</td>
                 <td class="py-2.5 px-3 text-center">
                   <div class="flex items-center justify-center gap-1.5">
-                    <button onclick="openModalEditInventory('${p.id}')" title="Sửa thông tin" 
+                    <button onclick="openModalEditInventory('${jsq(p.id)}')" title="Sửa thông tin" 
                       class="px-2.5 py-1 bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 rounded-lg text-xs font-semibold transition flex items-center gap-1">
                       <i class="fa-solid fa-pen-to-square"></i>Sửa
                     </button>
                     
-                    <button onclick="deleteInventoryItem('${p.id}')" title="Xóa phụ tùng" 
+                    <button onclick="deleteInventoryItem('${jsq(p.id)}')" title="Xóa phụ tùng" 
                       class="w-7 h-7 bg-gray-800 hover:bg-red-950/60 text-gray-500 hover:text-red-400 rounded-lg border border-gray-700 flex items-center justify-center text-xs transition">
                       <i class="fa-solid fa-trash-can"></i>
                     </button>
@@ -4904,12 +5049,12 @@ Gầm: 6 tháng hoặc 10.000 km
                 <td class="py-2 px-3 text-center">${productThumbHtml(p, 'w-10 h-10 inline-flex')}</td>
                 <td class="py-2.5 px-3 font-mono font-bold text-gray-400">${esc(p.id)}</td>
                 <td class="py-2.5 px-3 font-bold text-white">${esc(p.name)}</td>
-                <td class="py-2.5 px-3 text-xs text-orange-400 font-medium">${p.cat || 'PHUOC'}</td>
+                <td class="py-2.5 px-3 text-xs text-orange-400 font-medium">${esc(p.cat || 'PHUOC')}</td>
                 <td class="py-2.5 px-3 text-center">
-                  <span class="px-2 py-0.5 rounded bg-amber-950/60 text-amber-300 border border-amber-500/30 text-xs font-bold">${p.unit || 'Cái'}</span>
+                  <span class="px-2 py-0.5 rounded bg-amber-950/60 text-amber-300 border border-amber-500/30 text-xs font-bold">${esc(p.unit || 'Cái')}</span>
                 </td>
                 <td class="py-2.5 px-3 text-right font-mono font-bold text-amber-400">${formatMoney(p.price || 0)} đ${parseCurrencyNumber(p.dealerPrice) > 0 ? `<span class="block text-[10px] text-emerald-300 font-mono font-semibold"><i class="fa-solid fa-handshake text-[9px] mr-0.5"></i>ĐL: ${formatMoney(p.dealerPrice)} đ</span>` : ''}</td>
-                <td class="py-2.5 px-3 text-center font-bold ${p.stock <= 2 ? 'text-red-500' : 'text-sky-400'}">${formatStockQty(p.stock)}</td>
+                <td class="py-2.5 px-3 text-center font-bold ${isLowStock(p) ? 'text-red-500' : 'text-sky-400'}">${formatStockQty(p.stock)}</td>
               </tr>
             `;
           }
@@ -4943,11 +5088,11 @@ Gầm: 6 tháng hoặc 10.000 km
     // ===== PHIÊN BẢN APP & TỰ CẬP NHẬT =====
     // Mỗi lần sửa code, TĂNG số này. Máy mở bản mới sẽ ghi số phiên bản lên đám mây; máy nào đang chạy
     // bản cũ hơn sẽ tự tải lại bản mới (tránh tình trạng điện thoại giữ bản cũ trong bộ nhớ đệm, ghi dữ liệu kiểu cũ).
-    const APP_VERSION = '2026.12.04-1';
+    const APP_VERSION = '2026.12.21-3';
     let cloudAppVersion = null;
     function isAppVersionCurrent() { return !cloudAppVersion || cloudAppVersion <= APP_VERSION; }
     function anyModalOpen() {
-      return ['inventory-modal', 'edit-invoice-modal', 'receipt-modal', 'staff-modal', 'confirm-modal']
+      return ['inventory-modal', 'edit-invoice-modal', 'receipt-modal', 'staff-modal', 'confirm-modal', 'low-stock-modal']
         .some(id => { const el = document.getElementById(id); return el && !el.classList.contains('hidden'); });
     }
     function reloadToVersion(v) {
@@ -5081,7 +5226,7 @@ Gầm: 6 tháng hoặc 10.000 km
       const src = getProductImage(p);
       const size = sizeClass || 'w-14 h-14';
       if (src) {
-        return `<img src="${src}" alt="" loading="lazy" onclick="event.stopPropagation(); openProductImage('${p.id}')"
+        return `<img src="${src}" alt="" loading="lazy" onclick="event.stopPropagation(); openProductImage('${jsq(p.id)}')"
           class="${size} shrink-0 rounded-xl object-cover border border-gray-700 bg-gray-800 cursor-zoom-in">`;
       }
       return `<div class="${size} shrink-0 rounded-xl bg-gray-800/70 border border-gray-700/70 flex items-center justify-center text-gray-600">
@@ -5227,7 +5372,7 @@ Gầm: 6 tháng hoặc 10.000 km
           <div class="flex items-center justify-between gap-2"><span class="text-[11px] text-gray-200 truncate"><b>${esc(l.zaloName || 'Khách')}</b> · <span class="font-mono text-sky-300">${esc(l.phone || '')}</span></span><span class="text-[10px] text-gray-500 shrink-0">${typeof zaloFmtTime === 'function' ? zaloFmtTime(l.createdAt) : ''}</span></div>
           <p class="text-[10px] text-gray-400 mt-0.5 whitespace-pre-line line-clamp-3">${esc(String(l.history || l.message || '').slice(-300))}</p>
           <div class="flex gap-1.5 mt-1"><a onclick="event.stopPropagation()" href="tel:${esc(String(l.phone || '').replace(/[^0-9+]/g, ''))}" class="text-[10px] px-2 py-0.5 rounded-lg border font-semibold bg-emerald-600/20 text-emerald-300 border-emerald-500/40"><i class="fa-solid fa-phone mr-1"></i>Gọi</a>
-          <button onclick="event.stopPropagation();zlDone('${esc(l.id)}')" class="text-[10px] px-2 py-0.5 rounded-lg border font-semibold bg-gray-800 text-gray-300 border-gray-700">Đã gọi</button></div></div>`).join('');
+          <button onclick="event.stopPropagation();zlDone('${jsq(l.id)}')" class="text-[10px] px-2 py-0.5 rounded-lg border font-semibold bg-gray-800 text-gray-300 border-gray-700">Đã gọi</button></div></div>`).join('');
     }
     function zoPendingCount() { return isAdminUser() ? Object.values(zaloOrders).filter(o => o.status === 'pending' || o.status === 'approved_error').length : 0; }
     function zoItems(o) { return (o.items || []).map((it, i) => { const d = (zoDraft[o.code] || {})[i] || {}; return Object.assign({}, it, d.qty != null ? { qty: d.qty } : {}, d.price != null ? { price: d.price } : {}); }); }
@@ -5254,16 +5399,16 @@ Gầm: 6 tháng hoặc 10.000 km
           const short = p && (parseFloat(p.stock) || 0) < (parseFloat(cur.qty) || 0);
           return `<div class="grid grid-cols-[1fr_56px_100px] gap-1.5 items-center py-1 border-t border-gray-800/70">
             <span class="min-w-0"><span class="block truncate text-gray-200">${esc(it.name)}</span><span class="text-[10px] ${short ? 'text-red-400' : 'text-gray-500'}">${esc(it.id)}${p ? ' · tồn ' + formatStockQty(p.stock) : ' · không thấy trong kho'}${short ? ' – không đủ' : ''}</span></span>
-            ${edit ? `<input type="text" inputmode="decimal" value="${esc(String(cur.qty))}" oninput="zoSetDraft('${esc(o.code)}',${i},'qty',this)" class="w-full bg-gray-800 border border-gray-700 rounded-md px-1.5 py-1 text-center text-white">` : `<span class="text-center text-gray-200">${esc(String(cur.qty))} ${esc(String(it.unit || '').toLowerCase())}</span>`}
-            ${edit ? `<input type="text" inputmode="numeric" value="${formatMoney(cur.price)}" onfocus="handleMoneyFocus(this)" oninput="zoSetDraft('${esc(o.code)}',${i},'price',this)" onblur="this.value=formatMoney(parseCurrencyNumber(this.value))" class="w-full bg-gray-800 border border-gray-700 rounded-md px-1.5 py-1 text-right font-mono text-emerald-300">` : `<span class="text-right font-mono text-gray-300">${formatMoney(cur.price)}</span>`}
+            ${edit ? `<input type="text" inputmode="decimal" value="${esc(String(cur.qty))}" oninput="zoSetDraft('${jsq(o.code)}',${i},'qty',this)" class="w-full bg-gray-800 border border-gray-700 rounded-md px-1.5 py-1 text-center text-white">` : `<span class="text-center text-gray-200">${esc(String(cur.qty))} ${esc(String(it.unit || '').toLowerCase())}</span>`}
+            ${edit ? `<input type="text" inputmode="numeric" value="${formatMoney(cur.price)}" onfocus="handleMoneyFocus(this)" oninput="zoSetDraft('${jsq(o.code)}',${i},'price',this)" onblur="this.value=formatMoney(parseCurrencyNumber(this.value))" class="w-full bg-gray-800 border border-gray-700 rounded-md px-1.5 py-1 text-right font-mono text-emerald-300">` : `<span class="text-right font-mono text-gray-300">${formatMoney(cur.price)}</span>`}
           </div>`;
         }).join('');
         const btns = edit
-          ? `<button onclick="zoApprove('${esc(o.code)}')" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg font-bold"><i class="fa-solid fa-paper-plane mr-1"></i>Duyệt &amp; gửi phiếu</button>
-             <button onclick="zoSetStatus('${esc(o.code)}','cancelled')" class="px-3 py-1.5 bg-gray-800 hover:bg-red-950/60 text-gray-300 hover:text-red-400 border border-gray-700 rounded-lg font-bold">Huỷ đơn</button>`
-          : o.status === 'approved_error' ? `<button onclick="zoSetStatus('${esc(o.code)}','approved')" class="px-3 py-1.5 bg-sky-600 hover:bg-sky-500 text-white rounded-lg font-bold">Gửi lại</button>`
-          : o.status === 'sent' ? `<button onclick="zoToInvoice('${esc(o.code)}')" class="px-3 py-1.5 bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 rounded-lg font-bold"><i class="fa-solid fa-file-invoice mr-1"></i>Lên hoá đơn</button>
-             <button onclick="zoSetStatus('${esc(o.code)}','done')" class="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 text-gray-400 border border-gray-700 rounded-lg">Đã xử lý</button>` : '';
+          ? `<button onclick="zoApprove('${jsq(o.code)}')" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg font-bold"><i class="fa-solid fa-paper-plane mr-1"></i>Duyệt &amp; gửi phiếu</button>
+             <button onclick="zoSetStatus('${jsq(o.code)}','cancelled')" class="px-3 py-1.5 bg-gray-800 hover:bg-red-950/60 text-gray-300 hover:text-red-400 border border-gray-700 rounded-lg font-bold">Huỷ đơn</button>`
+          : o.status === 'approved_error' ? `<button onclick="zoSetStatus('${jsq(o.code)}','approved')" class="px-3 py-1.5 bg-sky-600 hover:bg-sky-500 text-white rounded-lg font-bold">Gửi lại</button>`
+          : o.status === 'sent' ? `<button onclick="zoToInvoice('${jsq(o.code)}')" class="px-3 py-1.5 bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 rounded-lg font-bold"><i class="fa-solid fa-file-invoice mr-1"></i>Lên hoá đơn</button>
+             <button onclick="zoSetStatus('${jsq(o.code)}','done')" class="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 text-gray-400 border border-gray-700 rounded-lg">Đã xử lý</button>` : '';
         return `<div class="p-2.5 rounded-xl ${edit ? 'bg-amber-950/20 border border-amber-700/40' : 'bg-gray-800/50 border border-gray-800'}">
           <div class="flex items-start justify-between gap-2"><span class="min-w-0"><b class="font-mono text-amber-300">${esc(o.code)}</b> <span class="text-gray-200">${esc(o.groupName || '')}</span>${o.customer ? ` <span class="text-gray-400">(${esc(o.customer)})</span>` : ''}</span><b class="${lb[1]} shrink-0">${lb[0]}</b></div>
           <div class="text-[10px] text-gray-500">${zaloFmtTime(o.createdAt)}${o.note ? ' · Ghi chú: ' + esc(o.note) : ''}${o.error ? ' · <span class="text-red-400">' + esc(o.error) + '</span>' : ''}</div>
@@ -5790,6 +5935,7 @@ Gầm: 6 tháng hoặc 10.000 km
       document.getElementById('inv-edit-price').value = '';
       document.getElementById('inv-edit-dealer').value = '';
       document.getElementById('inv-edit-links').value = '';
+      document.getElementById('inv-edit-minstock').value = '';
       setupStockField(0);
       currentInvImageData = '';
       currentInvImageChanged = false;
@@ -5814,6 +5960,7 @@ Gầm: 6 tháng hoặc 10.000 km
       document.getElementById('inv-edit-price').value = p.price ? formatMoney(p.price) : '';
       document.getElementById('inv-edit-dealer').value = p.dealerPrice ? formatMoney(p.dealerPrice) : '';
       document.getElementById('inv-edit-links').value = p.photoLinks || '';
+      document.getElementById('inv-edit-minstock').value = hasCustomMin(p) ? parseFloat(p.minStock) : '';
       setupStockField(p.stock || 0);
       currentInvImageData = getProductImage(p);
       currentInvImageChanged = false;
@@ -6163,6 +6310,10 @@ Gầm: 6 tháng hoặc 10.000 km
       const price = parseCurrencyNumber(document.getElementById('inv-edit-price').value);
       const dealerPrice = parseCurrencyNumber(document.getElementById('inv-edit-dealer').value) || 0;
       const photoLinks = document.getElementById('inv-edit-links').value.split(/\s+/).filter(x => /^https?:\/\//i.test(x)).slice(0, 3).join('\n');
+      // Tồn tối thiểu: để trống = dùng mặc định (không lưu trường minStock)
+      const minRaw = String(document.getElementById('inv-edit-minstock').value || '').trim().replace(',', '.');
+      const minStock = minRaw === '' ? null : Math.round(parseFloat(minRaw) * 10) / 10;
+      if (minStock !== null && (isNaN(minStock) || minStock < 0)) { showNotification('Tồn tối thiểu không hợp lệ (phải là số ≥ 0)!', 'warning'); document.getElementById('inv-edit-minstock').focus(); return; }
 
       if (!name) {
         showNotification('Vui lòng nhập Tên phụ tùng!', 'warning');
@@ -6197,6 +6348,7 @@ Gầm: 6 tháng hoặc 10.000 km
         if (p.price !== price) noteDetails.push(`Giá bán: ${formatMoney(p.price)} -> ${formatMoney(price)}`);
         if (p.costPrice !== costPrice) noteDetails.push(`Giá vốn: ${formatMoney(p.costPrice)} -> ${formatMoney(costPrice)}`);
         if ((p.photoLinks || '') !== photoLinks) noteDetails.push('Cập nhật link ảnh');
+        if ((hasCustomMin(p) ? parseFloat(p.minStock) : null) !== minStock) noteDetails.push(`Tồn tối thiểu: ${hasCustomMin(p) ? formatStockQty(parseFloat(p.minStock)) : 'mặc định'} -> ${minStock === null ? 'mặc định' : formatStockQty(minStock)}`);
         if ((parseCurrencyNumber(p.dealerPrice) || 0) !== dealerPrice) noteDetails.push(`Giá đại lý: ${formatMoney(p.dealerPrice || 0)} -> ${formatMoney(dealerPrice)}`);
         if (currentInvImageChanged) noteDetails.push(currentInvImageData ? 'Cập nhật hình ảnh' : 'Xóa hình ảnh');
         const imgChanged = currentInvImageChanged, imgData = currentInvImageData;
@@ -6223,6 +6375,7 @@ Gầm: 6 tháng hoặc 10.000 km
           t.name = name; t.cat = cat; t.unit = unit; t.costPrice = costPrice; t.price = price;
           if (dealerPrice > 0) t.dealerPrice = dealerPrice; else delete t.dealerPrice;
           if (photoLinks) t.photoLinks = photoLinks; else delete t.photoLinks;
+          if (minStock !== null) t.minStock = minStock; else delete t.minStock;
           if (factor) t.stock = Math.round((parseFloat(t.stock) || 0) * factor * 10) / 10;
           if (stockDelta) {
             const before = parseFloat(t.stock) || 0;
@@ -6251,6 +6404,7 @@ Gầm: 6 tháng hoặc 10.000 km
         const item = { id: newCode, name: name, cat: cat, unit: unit, costPrice: costPrice, price: price, stock: openingStock };
         if (dealerPrice > 0) item.dealerPrice = dealerPrice;
         if (photoLinks) item.photoLinks = photoLinks;
+        if (minStock !== null) item.minStock = minStock;
         if (invCodeTaken(newCode, null)) { showNotification(`Mã hàng "${newCode}" đã tồn tại (hoặc là mã cũ của món khác), vui lòng dùng mã khác!`, 'error'); return; }
         if (newImg && inventoryList.some(i => i.id === newCode)) { showNotification(`Mã hàng "${newCode}" đã tồn tại, vui lòng dùng mã khác!`, 'error'); return; }
         // Lưu ảnh vào nhánh riêng trước; không được thì lưu kiểu cũ trong danh sách kho
@@ -6270,6 +6424,99 @@ Gầm: 6 tháng hoặc 10.000 km
       renderInventoryTable();
       populateInventorySelector('ALL');
       closeInventoryModal();
+    }
+
+    // ===== NHẬP MÃ HÀNG / BẢNG GIÁ TỪ EXCEL (chỉ Chủ Xưởng) =====
+    // Cột đọc được (giống file Xuất Kho): Mã Hàng, Tên Chi Tiết Phụ Tùng, Nhóm Hàng, Đơn Vị Tính, Giá Nhập, Giá Bán Lẻ, Giá Đại Lý (tuỳ chọn).
+    // KHÔNG đụng tới số tồn kho: mã mới vào kho với tồn 0 (tăng tồn qua Phiếu Nhập); mã đã có chỉ cập nhật giá.
+    const INV_IMPORT_CATS = ['PHUOC', 'NHOT', 'BOTHANG', 'ROTUYN', 'GAM', 'LOC', 'KHAC'];
+    function triggerImportInventory() {
+      if (!isAdminUser()) { showNotification('Chỉ Chủ Xưởng được nhập kho từ Excel!', 'warning'); return; }
+      if (typeof XLSX === 'undefined') { showNotification('Thư viện Sheet chưa sẵn sàng, vui lòng tải lại trang!', 'warning'); return; }
+      const inp = document.getElementById('import-inventory-input');
+      if (inp) inp.click();
+    }
+    function parseInventoryWorkbook(wb) {
+      const H = s => normText(String(s == null ? '' : s).replace(/\*/g, '')).replace(/\s+/g, ' ').trim();
+      let rows = null, hi = -1;
+      for (const sn of wb.SheetNames) {
+        const r = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, raw: true, defval: '' });
+        const idx = r.slice(0, 10).findIndex(row => row.some(c => /^ma hang/.test(H(c))) && row.some(c => /^ten/.test(H(c))));
+        if (idx >= 0) { rows = r; hi = idx; break; }
+      }
+      if (!rows) return null;
+      const head = rows[hi].map(H);
+      const col = re => head.findIndex(h => re.test(h));
+      const C = { id: col(/^ma hang/), name: col(/^ten/), cat: col(/^nhom/), unit: col(/^don vi|^dvt/), cost: col(/^gia nhap|^gia von/), price: col(/^gia ban/), dealer: col(/^gia dai ly|^gia si/) };
+      const txt = v => String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
+      const num = v => typeof v === 'number' ? Math.round(v) : (parseCurrencyNumber(v) || 0);
+      const out = [], seen = new Set(), dupInFile = [];
+      rows.slice(hi + 1).forEach(row => {
+        const id = normInvCode(txt(row[C.id])).replace(/[.#$\[\]\/]/g, '-');
+        const name = txt(row[C.name]);
+        if (!id || !name) return;
+        if (seen.has(id)) { dupInFile.push(id); return; }
+        seen.add(id);
+        let cat = C.cat >= 0 ? txt(row[C.cat]).toUpperCase() : '';
+        if (INV_IMPORT_CATS.indexOf(cat) < 0) cat = 'KHAC';
+        out.push({ id: id, name: name, cat: cat, unit: (C.unit >= 0 && txt(row[C.unit])) || 'Cái',
+          costPrice: C.cost >= 0 ? num(row[C.cost]) : 0, price: C.price >= 0 ? num(row[C.price]) : 0,
+          dealerPrice: C.dealer >= 0 ? num(row[C.dealer]) : 0 });
+      });
+      return { items: out, dupInFile: dupInFile };
+    }
+    function importInventoryFromExcel(event) {
+      const file = event.target.files && event.target.files[0];
+      event.target.value = '';
+      if (!file) return;
+      if (!isAdminUser()) { showNotification('Chỉ Chủ Xưởng được nhập kho từ Excel!', 'warning'); return; }
+      const reader = new FileReader();
+      reader.onload = e => {
+        let parsed;
+        try { parsed = parseInventoryWorkbook(XLSX.read(new Uint8Array(e.target.result), { type: 'array' })); }
+        catch (err) { showNotification('Không đọc được file Excel này!', 'error'); return; }
+        if (!parsed || !parsed.items.length) { showNotification('Không tìm thấy cột "Mã Hàng" và "Tên" trong file!', 'warning'); return; }
+        const items = parsed.items;
+        const isOld = it => invCodeTaken(it.id, null);
+        const nNew = items.filter(it => !isOld(it)).length, nOld = items.length - nNew;
+        showConfirmModal(
+          'Nhập Mã Hàng Từ Excel',
+          `Đọc được ${items.length} mã hàng: ${nNew} mã MỚI sẽ được thêm vào kho với tồn = 0 (nhập tồn bằng Phiếu Nhập khi hàng về), ` +
+          `${nOld} mã ĐÃ CÓ chỉ được cập nhật Giá nhập / Giá bán${items.some(i => i.dealerPrice) ? ' / Giá đại lý' : ''} (giữ nguyên tên, đơn vị, tồn kho).` +
+          (parsed.dupInFile.length ? ` Bỏ qua ${parsed.dupInFile.length} dòng trùng mã trong file: ${parsed.dupInFile.slice(0, 5).join(', ')}.` : ''),
+          async () => {
+            if (!cloudWritable(['garage/inventory', 'garage/stockLogs'])) return;
+            let added = 0, updated = 0;
+            const res = await cloudUpdateList('garage/inventory', list => {
+              added = 0; updated = 0;
+              const fresh = [];
+              items.forEach(it => {
+                const k = normInvCode(it.id);
+                const t = list.find(p => p && (normInvCode(p.id) === k || convertToArray(p.oldCodes, []).some(c => normInvCode(c) === k)));
+                if (t) {
+                  let ch = false;
+                  if (it.costPrice > 0 && t.costPrice !== it.costPrice) { t.costPrice = it.costPrice; ch = true; }
+                  if (it.price > 0 && t.price !== it.price) { t.price = it.price; ch = true; }
+                  if (it.dealerPrice > 0 && (parseCurrencyNumber(t.dealerPrice) || 0) !== it.dealerPrice) { t.dealerPrice = it.dealerPrice; ch = true; }
+                  if (ch) updated++;
+                } else {
+                  const n = { id: it.id, name: it.name, cat: it.cat, unit: it.unit, costPrice: it.costPrice, price: it.price, stock: 0 };
+                  if (it.dealerPrice > 0) n.dealerPrice = it.dealerPrice;
+                  fresh.push(n); added++;
+                }
+              });
+              list.unshift.apply(list, fresh);
+              return list;
+            });
+            if (res === false) return;
+            logStockEvent('DIEUCHINH', 'EXCEL', 'Nhập mã hàng từ Excel (' + file.name + ')', 'Mã', 0, 0, `Thêm ${added} mã mới (tồn 0), cập nhật giá ${updated} mã đã có`);
+            renderInventoryTable();
+            populateInventorySelector('ALL');
+            showNotification(`Đã nhập Excel: thêm ${added} mã mới, cập nhật giá ${updated} mã.`, 'success');
+          }
+        );
+      };
+      reader.readAsArrayBuffer(file);
     }
 
     function deleteInventoryItem(id) {
@@ -6714,7 +6961,7 @@ Gầm: 6 tháng hoặc 10.000 km
             </div>
             <div class="text-right shrink-0 flex items-center gap-2">
               <span class="font-bold text-red-400 font-mono">${formatMoney(inv.total)} đ</span>
-              <button onclick="viewInvoiceDetail('${inv.id}')" title="Xem chi tiết hóa đơn" class="px-2 py-1 bg-gray-800 hover:bg-gray-700 active:scale-95 text-amber-300 rounded text-[10px] border border-gray-700">
+              <button onclick="viewInvoiceDetail('${jsq(inv.id)}')" title="Xem chi tiết hóa đơn" class="px-2 py-1 bg-gray-800 hover:bg-gray-700 active:scale-95 text-amber-300 rounded text-[10px] border border-gray-700">
                 <i class="fa-solid fa-eye"></i>
               </button>
             </div>
@@ -6877,14 +7124,14 @@ Gầm: 6 tháng hoặc 10.000 km
             </div>
             <div class="flex items-center gap-2 shrink-0">
               ${hasAccount ? `
-                <button onclick="sendStaffPasswordReset('${esc(s.email)}')" title="Gửi email đặt lại mật khẩu" class="p-2 bg-gray-700 hover:bg-gray-600 rounded-lg text-sky-300 text-xs">
+                <button onclick="sendStaffPasswordReset('${jsq(s.email)}')" title="Gửi email đặt lại mật khẩu" class="p-2 bg-gray-700 hover:bg-gray-600 rounded-lg text-sky-300 text-xs">
                   <i class="fa-solid fa-key"></i>
                 </button>` : ''}
-              <button onclick="openModalEditStaff('${esc(s.id)}')" title="Sửa nhân viên" class="p-2 bg-gray-700 hover:bg-gray-600 rounded-lg text-amber-300 text-xs">
+              <button onclick="openModalEditStaff('${jsq(s.id)}')" title="Sửa nhân viên" class="p-2 bg-gray-700 hover:bg-gray-600 rounded-lg text-amber-300 text-xs">
                 <i class="fa-solid fa-pen"></i>
               </button>
               ${!isSelf ? `
-                <button onclick="deleteStaff('${esc(s.id)}')" title="Xóa nhân viên" class="p-2 bg-gray-800 hover:bg-red-950/60 text-gray-500 hover:text-red-400 rounded-lg text-xs">
+                <button onclick="deleteStaff('${jsq(s.id)}')" title="Xóa nhân viên" class="p-2 bg-gray-800 hover:bg-red-950/60 text-gray-500 hover:text-red-400 rounded-lg text-xs">
                   <i class="fa-solid fa-trash-can"></i>
                 </button>
               ` : ''}
@@ -7097,7 +7344,7 @@ Gầm: 6 tháng hoặc 10.000 km
               <div class="text-right shrink-0">
                 <span class="text-[11px] sm:text-xs font-mono font-black ${diffColor}">${diffSign} ${esc(log.unit || 'Cái')}</span>
                 <div class="text-[10px] text-gray-400 font-mono mt-0.5">
-                  Tồn: <span class="line-through text-gray-500">${log.beforeQty}</span> &rarr; <span class="font-bold text-white">${log.afterQty}</span>
+                  Tồn: <span class="line-through text-gray-500">${esc(log.beforeQty)}</span> &rarr; <span class="font-bold text-white">${esc(log.afterQty)}</span>
                 </div>
               </div>
             </div>
@@ -7690,9 +7937,9 @@ Gầm: 6 tháng hoặc 10.000 km
           <div class="text-right shrink-0">
             <div class="text-xs sm:text-base font-black font-mono ${balCls}">${balTxt}</div>
             <div class="flex items-center gap-1 mt-1 justify-end">
-              ${p.balance > 0 ? `<button onclick="openDebtPayModal('${k}')" class="px-2 py-1 rounded-lg text-[11px] font-bold text-white ${debtView === 'S' ? 'bg-red-600 hover:bg-red-500' : 'bg-emerald-600 hover:bg-emerald-500'}"><i class="fa-solid ${L.icon} mr-1"></i>${L.payShort}</button>` : ''}
-              <button onclick="openDebtLedger('${k}')" class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-gray-700 hover:bg-gray-600 text-sky-300"><i class="fa-solid fa-book mr-1"></i>Sổ</button>
-              ${canEditDebt() || !p.registered ? `<button onclick="openDebtPartnerModal('${k}')" title="${canEditDebt() ? 'Sửa tên / nợ đầu kỳ' : 'Thêm nợ đầu kỳ'}" class="w-7 h-7 rounded-lg bg-gray-800 hover:bg-gray-700 text-amber-300 border border-gray-700"><i class="fa-solid fa-pen text-[10px]"></i></button>` : ''}
+              ${p.balance > 0 ? `<button onclick="openDebtPayModal('${jsq(k)}')" class="px-2 py-1 rounded-lg text-[11px] font-bold text-white ${debtView === 'S' ? 'bg-red-600 hover:bg-red-500' : 'bg-emerald-600 hover:bg-emerald-500'}"><i class="fa-solid ${L.icon} mr-1"></i>${L.payShort}</button>` : ''}
+              <button onclick="openDebtLedger('${jsq(k)}')" class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-gray-700 hover:bg-gray-600 text-sky-300"><i class="fa-solid fa-book mr-1"></i>Sổ</button>
+              ${canEditDebt() || !p.registered ? `<button onclick="openDebtPartnerModal('${jsq(k)}')" title="${canEditDebt() ? 'Sửa tên / nợ đầu kỳ' : 'Thêm nợ đầu kỳ'}" class="w-7 h-7 rounded-lg bg-gray-800 hover:bg-gray-700 text-amber-300 border border-gray-700"><i class="fa-solid fa-pen text-[10px]"></i></button>` : ''}
             </div>
           </div>
         </div>`;
@@ -7933,10 +8180,10 @@ Gầm: 6 tháng hoặc 10.000 km
           ${rows.map(r => {
             const verb = p.type === 'S' ? 'Trả' : 'Thu';
             const acts = [];
-            if (r.kind !== 'pay' && r.remain > 0) acts.push(`<button onclick="payDebtDoc('${esc(p.key)}','${esc(r.docKey)}')" class="px-2 py-0.5 rounded-md text-[10px] font-bold text-white ${p.type === 'S' ? 'bg-red-600 hover:bg-red-500' : 'bg-emerald-600 hover:bg-emerald-500'}"><i class="fa-solid ${L.icon} mr-1"></i>${verb} khoản này</button>`);
-            if (r.kind === 'invoice') acts.push(`<button onclick="closeDebtModal('debt-ledger-modal'); viewInvoiceDetail('${esc(r.ref)}')" class="px-2 py-0.5 rounded-md text-[10px] bg-gray-800 hover:bg-gray-700 text-gray-300 border border-gray-700"><i class="fa-solid fa-eye mr-1"></i>Xem</button>`);
-            if (r.kind === 'pay' && canEditDebt()) acts.push(`<button onclick="closeDebtModal('debt-ledger-modal'); openDebtPayModal('${esc(p.key)}', 0, '', '${esc(r.ref)}')" class="px-2 py-0.5 rounded-md text-[10px] bg-gray-800 hover:bg-gray-700 text-amber-300 border border-gray-700"><i class="fa-solid fa-pen mr-1"></i>Sửa</button>`,
-              `<button onclick="deleteDebtPayment('${esc(r.ref)}')" class="px-2 py-0.5 rounded-md text-[10px] bg-gray-800 hover:bg-red-950/60 text-gray-400 hover:text-red-400 border border-gray-700"><i class="fa-solid fa-trash-can mr-1"></i>Xóa</button>`);
+            if (r.kind !== 'pay' && r.remain > 0) acts.push(`<button onclick="payDebtDoc('${jsq(p.key)}','${jsq(r.docKey)}')" class="px-2 py-0.5 rounded-md text-[10px] font-bold text-white ${p.type === 'S' ? 'bg-red-600 hover:bg-red-500' : 'bg-emerald-600 hover:bg-emerald-500'}"><i class="fa-solid ${L.icon} mr-1"></i>${verb} khoản này</button>`);
+            if (r.kind === 'invoice') acts.push(`<button onclick="closeDebtModal('debt-ledger-modal'); viewInvoiceDetail('${jsq(r.ref)}')" class="px-2 py-0.5 rounded-md text-[10px] bg-gray-800 hover:bg-gray-700 text-gray-300 border border-gray-700"><i class="fa-solid fa-eye mr-1"></i>Xem</button>`);
+            if (r.kind === 'pay' && canEditDebt()) acts.push(`<button onclick="closeDebtModal('debt-ledger-modal'); openDebtPayModal('${jsq(p.key)}', 0, '', '${jsq(r.ref)}')" class="px-2 py-0.5 rounded-md text-[10px] bg-gray-800 hover:bg-gray-700 text-amber-300 border border-gray-700"><i class="fa-solid fa-pen mr-1"></i>Sửa</button>`,
+              `<button onclick="deleteDebtPayment('${jsq(r.ref)}')" class="px-2 py-0.5 rounded-md text-[10px] bg-gray-800 hover:bg-red-950/60 text-gray-400 hover:text-red-400 border border-gray-700"><i class="fa-solid fa-trash-can mr-1"></i>Xóa</button>`);
             return `<div class="grid grid-cols-12 gap-2 px-2.5 py-2 border-t border-gray-800 items-start">
             <div class="col-span-2 text-gray-400 pt-0.5">${r.ts ? viDate(r.ts) : '-'}</div>
             <div class="col-span-4 min-w-0">
@@ -7950,7 +8197,7 @@ Gầm: 6 tháng hoặc 10.000 km
           </div>`; }).join('') || '<div class="p-4 text-center text-gray-500 italic">Chưa có phát sinh.</div>'}
          </div>
         </div>
-        ${p.balance > 0 ? `<button onclick="closeDebtModal('debt-ledger-modal'); openDebtPayModal('${esc(p.key)}')" class="w-full py-2.5 rounded-xl font-bold text-white ${p.type === 'S' ? 'bg-red-600 hover:bg-red-500' : 'bg-emerald-600 hover:bg-emerald-500'}"><i class="fa-solid ${L.icon} mr-1"></i>${L.pay}</button>` : ''}`;
+        ${p.balance > 0 ? `<button onclick="closeDebtModal('debt-ledger-modal'); openDebtPayModal('${jsq(p.key)}')" class="w-full py-2.5 rounded-xl font-bold text-white ${p.type === 'S' ? 'bg-red-600 hover:bg-red-500' : 'bg-emerald-600 hover:bg-emerald-500'}"><i class="fa-solid ${L.icon} mr-1"></i>${L.pay}</button>` : ''}`;
       document.getElementById('debt-ledger-modal').classList.remove('hidden');
     }
 
@@ -8195,8 +8442,8 @@ Gầm: 6 tháng hoặc 10.000 km
       const tokens = normText(q).split(/\s+/).filter(Boolean);
       const list = smartFilterProducts(inventoryList, q).slice(0, 8);
       document.getElementById('rc-picker').innerHTML = list.length ? list.map(p => `
-        <button type="button" onclick="addReceiptItem('${p.id}')" class="w-full text-left px-2.5 py-2 hover:bg-gray-700 flex items-center justify-between gap-2">
-          <span class="truncate"><b class="text-amber-400 font-mono">${p.id}</b> ${highlightMatch(p.name, tokens)}</span>
+        <button type="button" onclick="addReceiptItem('${jsq(p.id)}')" class="w-full text-left px-2.5 py-2 hover:bg-gray-700 flex items-center justify-between gap-2">
+          <span class="truncate"><b class="text-amber-400 font-mono">${esc(p.id)}</b> ${highlightMatch(p.name, tokens)}</span>
           <span class="shrink-0 text-sky-400">Tồn ${formatStockQty(p.stock)}</span>
         </button>`).join('') : '<div class="p-2 text-gray-500 italic">Không tìm thấy. Hàng mới chưa có mã: đóng phiếu, bấm "+ Mã Hàng Mới" rồi lập phiếu lại.</div>';
     }
@@ -8227,7 +8474,7 @@ Gầm: 6 tháng hoặc 10.000 km
       if (st && st.remain <= 0) return `<span class="inline-block mt-0.5 text-[10px] px-1.5 py-0.5 rounded bg-emerald-950/70 text-emerald-300 border border-emerald-500/30 font-semibold">Nợ NPP · đã trả đủ${st.settledAt ? ' ' + viDate(st.settledAt) : ''}</span>`;
       const remain = st ? st.remain : owed;
       const txt = `Nợ NPP ${formatMoney(Math.round(remain))} đ${long && prepaid ? ' (đã trả trước ' + formatMoney(prepaid) + ' đ)' : ''}`;
-      if (canAccessDebt() && r.supplier) return `<button type="button" onclick="event.stopPropagation(); document.getElementById('receipt-detail-modal').classList.add('hidden'); openDebtPayForReceipt('${esc(r.id)}')" title="Bấm để trả nợ phiếu này" class="inline-block mt-0.5 text-[10px] px-1.5 py-0.5 rounded bg-red-950/70 hover:bg-red-900/70 text-red-300 border border-red-500/30 font-semibold"><i class="fa-solid fa-money-bill-transfer mr-1"></i>${txt}</button>`;
+      if (canAccessDebt() && r.supplier) return `<button type="button" onclick="event.stopPropagation(); document.getElementById('receipt-detail-modal').classList.add('hidden'); openDebtPayForReceipt('${jsq(r.id)}')" title="Bấm để trả nợ phiếu này" class="inline-block mt-0.5 text-[10px] px-1.5 py-0.5 rounded bg-red-950/70 hover:bg-red-900/70 text-red-300 border border-red-500/30 font-semibold"><i class="fa-solid fa-money-bill-transfer mr-1"></i>${txt}</button>`;
       return `<span class="inline-block mt-0.5 text-[10px] px-1.5 py-0.5 rounded bg-red-950/70 text-red-300 border border-red-500/30 font-semibold">${txt}</span>`;
     }
     function setReceiptPayMode(m) {
@@ -8266,7 +8513,7 @@ Gầm: 6 tháng hoặc 10.000 km
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-1"><span class="text-[10px] text-gray-400">SL:</span>
               <input type="number" min="0.5" step="0.5" value="${it.qty}" onfocus="this.select()" oninput="updateReceiptQty(${i}, this.value)" class="w-14 bg-gray-900 border border-gray-700 rounded text-center py-0.5 text-white font-bold">
-              <span class="text-[10px] text-amber-400 font-bold">${it.unit}</span></div>
+              <span class="text-[10px] text-amber-400 font-bold">${esc(it.unit)}</span></div>
             <div class="flex items-center gap-1.5">
               <input type="text" inputmode="numeric" value="${formatMoney(it.cost)}" onfocus="handleMoneyFocus(this)" oninput="updateReceiptCost(${i}, this)" onblur="handleMoneyBlur(this)" class="w-24 bg-gray-900 border border-gray-700 rounded px-1.5 py-0.5 text-right font-mono text-white" title="Giá nhập / 1 đơn vị">
               <span id="rc-line-${i}" class="font-mono font-bold text-emerald-400">${formatMoney(it.qty * it.cost)} đ</span></div>
@@ -8287,7 +8534,9 @@ Gầm: 6 tháng hoặc 10.000 km
       const btn = document.getElementById('rc-save-btn'); btn.disabled = true;
       const now = new Date();
       const pad = n => String(n).padStart(2, '0');
-      const id = 'PN-' + pad(now.getDate()) + pad(now.getMonth() + 1) + String(now.getFullYear()).slice(2) + '-' + now.getTime().toString().slice(-4);
+      let id = 'PN-' + pad(now.getDate()) + pad(now.getMonth() + 1) + String(now.getFullYear()).slice(2) + '-' + now.getTime().toString().slice(-4);
+      // Mã phiếu chỉ có 4 số cuối của thời gian -> hiếm nhưng có thể trùng phiếu cùng ngày (kể cả phiếu bot Zalo tạo) và ghi đè mất phiếu cũ
+      for (let k = 0; k < 20 && receiptList.some(r => r && r.id === id); k++) id = id.replace(/-\d+$/, '') + '-' + String(Math.floor(Math.random() * 10000)).padStart(4, '0');
       const date = now.toLocaleDateString('vi-VN') + ' ' + now.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
       const user = currentLoggedInUser ? currentLoggedInUser.name : 'Chủ Xưởng';
       const supplier = document.getElementById('rc-supplier').value.trim();
@@ -8364,13 +8613,13 @@ Gầm: 6 tháng hoặc 10.000 km
       c.innerHTML = receiptList.slice(0, shown).map(r => `
         <div class="flex items-center justify-between gap-2 bg-gray-800/60 border border-gray-700/60 rounded-xl p-2.5">
           <div class="min-w-0">
-            <div class="flex items-center gap-1.5 flex-wrap"><span class="text-xs font-bold text-amber-400 font-mono">${r.id}</span><span class="text-[10px] text-gray-400">${r.date}</span>${r.editedBy ? '<span class="text-[10px] px-1.5 rounded bg-amber-950/70 text-amber-300 border border-amber-500/30 font-semibold">Đã sửa</span>' : ''}</div>
+            <div class="flex items-center gap-1.5 flex-wrap"><span class="text-xs font-bold text-amber-400 font-mono">${esc(r.id)}</span><span class="text-[10px] text-gray-400">${esc(r.date)}</span>${r.editedBy ? '<span class="text-[10px] px-1.5 rounded bg-amber-950/70 text-amber-300 border border-amber-500/30 font-semibold">Đã sửa</span>' : ''}</div>
             <p class="text-[11px] text-gray-300 truncate mt-0.5">${(r.items || []).length} mặt hàng · ${formatStockQty(r.totalQty)} món${r.supplier ? ' · ' + highlightMatch(r.supplier, []) : ''} · <span class="text-orange-400">${highlightMatch(r.user || '', [])}</span></p>
           </div>
           <div class="text-right shrink-0">
             <p class="text-xs font-black text-emerald-400 font-mono">${formatMoney(r.totalCost || 0)} đ</p>
             ${receiptDebtBadge(r)}
-            <button onclick="openReceiptDetail('${r.id}')" class="mt-1 px-2.5 py-1 bg-gray-700 hover:bg-gray-600 text-amber-300 rounded-lg text-[10px] font-semibold"><i class="fa-solid fa-image mr-1"></i>Xem phiếu</button>
+            <button onclick="openReceiptDetail('${jsq(r.id)}')" class="mt-1 px-2.5 py-1 bg-gray-700 hover:bg-gray-600 text-amber-300 rounded-lg text-[10px] font-semibold"><i class="fa-solid fa-image mr-1"></i>Xem phiếu</button>
           </div>
         </div>`).join('') + (receiptList.length > RECEIPT_PAGE ? `<div class="flex flex-col items-center gap-1.5 pt-1">
           <p class="text-center text-[10px] text-gray-500">Hiển thị ${shown}/${receiptList.length} phiếu gần nhất</p>
@@ -8389,18 +8638,18 @@ Gầm: 6 tháng hoặc 10.000 km
       document.getElementById('rd-id').textContent = r.id;
       document.getElementById('rd-body').innerHTML = `
         <div class="grid grid-cols-2 gap-2 bg-gray-800/50 p-2.5 rounded-xl border border-gray-800">
-          <div><span class="text-gray-400">Thời gian:</span> <b>${r.date}</b></div><div><span class="text-gray-400">Người nhập:</span> <b class="text-orange-400">${highlightMatch(r.user || '', [])}</b></div>
+          <div><span class="text-gray-400">Thời gian:</span> <b>${esc(r.date)}</b></div><div><span class="text-gray-400">Người nhập:</span> <b class="text-orange-400">${highlightMatch(r.user || '', [])}</b></div>
           <div><span class="text-gray-400">Nhà cung cấp:</span> <b>${r.supplier ? highlightMatch(r.supplier, []) : '---'}</b></div><div><span class="text-gray-400">Ghi chú:</span> <b>${r.note ? highlightMatch(r.note, []) : '---'}</b></div>
         </div>
         <div class="border border-gray-800 rounded-xl divide-y divide-gray-800">${(r.items || []).map(i => `
-          <div class="flex items-center justify-between gap-2 p-2"><span class="truncate"><b class="text-amber-400 font-mono">${i.id}</b> ${highlightMatch(i.name, [])}</span>
-          <span class="shrink-0 font-mono">${formatStockQty(i.qty)} ${i.unit} × ${formatMoney(i.cost)} = <b class="text-emerald-400">${formatMoney(i.qty * i.cost)} đ</b></span></div>`).join('')}</div>
+          <div class="flex items-center justify-between gap-2 p-2"><span class="truncate"><b class="text-amber-400 font-mono">${esc(i.id)}</b> ${highlightMatch(i.name, [])}</span>
+          <span class="shrink-0 font-mono">${formatStockQty(i.qty)} ${esc(i.unit)} × ${formatMoney(i.cost)} = <b class="text-emerald-400">${formatMoney(i.qty * i.cost)} đ</b></span></div>`).join('')}</div>
         <div class="text-right font-black text-emerald-400 font-mono">Tổng: ${formatMoney(r.totalCost || 0)} đ</div>
         <div class="text-right">${receiptDebtBadge(r, true)}</div>
         ${r.editedBy ? `<div class="text-[11px] text-amber-300"><i class="fa-solid fa-pen mr-1"></i>Đã sửa bởi ${esc(r.editedBy)}${r.editedAt ? ' lúc ' + new Date(r.editedAt).toLocaleString('vi-VN') : ''}</div>` : ''}
         ${isAdminUser() ? `<div class="grid grid-cols-2 gap-2">
-          <button onclick="openReceiptEdit('${esc(r.id)}')" class="py-2 bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 rounded-xl font-bold"><i class="fa-solid fa-pen-to-square mr-1"></i>Sửa phiếu</button>
-          <button onclick="deleteReceipt('${esc(r.id)}')" class="py-2 bg-gray-800 hover:bg-red-950/60 text-gray-300 hover:text-red-400 border border-gray-700 rounded-xl font-bold"><i class="fa-solid fa-trash-can mr-1"></i>Xóa phiếu</button>
+          <button onclick="openReceiptEdit('${jsq(r.id)}')" class="py-2 bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 rounded-xl font-bold"><i class="fa-solid fa-pen-to-square mr-1"></i>Sửa phiếu</button>
+          <button onclick="deleteReceipt('${jsq(r.id)}')" class="py-2 bg-gray-800 hover:bg-red-950/60 text-gray-300 hover:text-red-400 border border-gray-700 rounded-xl font-bold"><i class="fa-solid fa-trash-can mr-1"></i>Xóa phiếu</button>
         </div>` : ''}
         <div id="rd-photo" class="text-center text-gray-500 italic p-4 bg-gray-800/30 rounded-xl">Đang tải ảnh phiếu...</div>`;
       document.getElementById('receipt-detail-modal').classList.remove('hidden');
@@ -8642,8 +8891,8 @@ Gầm: 6 tháng hoặc 10.000 km
             <div class="flex items-center justify-between gap-2"><span class="text-xs font-bold text-amber-400"><i class="fa-solid fa-wrench mr-1"></i>Khách đến hạn bảo dưỡng</span><span class="text-[10px] ${m.days < 0 ? 'text-red-400' : 'text-gray-500'}">${m.days < 0 ? 'Quá hạn ' + (-m.days) + ' ngày' : (m.days === 0 ? 'Hôm nay' : 'Còn ' + m.days + ' ngày')}</span></div>
             <p class="text-[11px] text-gray-300 mt-0.5">${esc(maintText(m))}</p>
             ${m.phone ? `<a href="tel:${esc(String(m.phone).replace(/[^0-9+]/g, ''))}" class="inline-block mt-1 text-[10px] px-2 py-0.5 rounded-lg bg-emerald-600/20 text-emerald-300 border border-emerald-500/40 font-semibold"><i class="fa-solid fa-phone mr-1"></i>Gọi khách</a>` : ''}</div>`).join('')}${notifList.length ? notifList.map(n => `
-          <div onclick="openNotif('${n.id}')" class="p-2.5 hover:bg-gray-800/80 cursor-pointer ${n.ts > notifReadTs && n.device !== DEVICE_ID ? 'bg-red-950/20' : ''}">
-            <div class="flex items-center justify-between gap-2"><span class="text-xs font-bold text-orange-400"><i class="fa-solid fa-truck-ramp-box mr-1"></i>${highlightMatch(n.title, [])}</span><span class="text-[10px] text-gray-500">${n.time || ''}</span></div>
+          <div onclick="openNotif('${jsq(n.id)}')" class="p-2.5 hover:bg-gray-800/80 cursor-pointer ${n.ts > notifReadTs && n.device !== DEVICE_ID ? 'bg-red-950/20' : ''}">
+            <div class="flex items-center justify-between gap-2"><span class="text-xs font-bold text-orange-400"><i class="fa-solid fa-truck-ramp-box mr-1"></i>${highlightMatch(n.title, [])}</span><span class="text-[10px] text-gray-500">${esc(n.time || '')}</span></div>
             <p class="text-[11px] text-gray-300 mt-0.5">${highlightMatch(n.message, [])}</p></div>`).join('') : (maintDueList.length || accDueCount() || zoPendingCount() || zlNew().length ? '' : '<div class="p-4 text-center text-xs text-gray-500 italic">Chưa có thông báo nào.</div>')}</div>`;
     }
     function toggleNotifPanel() {
@@ -9223,7 +9472,7 @@ Gầm: 6 tháng hoặc 10.000 km
             <p class="text-[11px] font-bold text-gray-300 uppercase tracking-wider mb-1"><i class="fa-solid fa-triangle-exclamation text-red-400 mr-1.5"></i>Biên thấp dưới 20%</p>
             ${low.length ? low.map(prow).join('') : '<p class="text-xs text-emerald-400 py-3 text-center"><i class="fa-solid fa-circle-check mr-1"></i>Không có mặt hàng biên thấp.</p>'}
             ${A.below.length ? `<details class="mt-2"><summary class="cursor-pointer text-[11px] text-red-300 font-semibold">Xem ${A.below.length} dòng bán dưới giá vốn</summary>
-              <div class="mt-1.5 space-y-1">${A.below.slice(0, 20).map(b => `<button type="button" onclick="viewInvoiceDetail('${escAttr(b.inv)}')" class="w-full flex justify-between gap-2 text-[11px] bg-gray-900/70 rounded-lg px-2 py-1.5 hover:bg-gray-800 text-left">
+              <div class="mt-1.5 space-y-1">${A.below.slice(0, 20).map(b => `<button type="button" onclick="viewInvoiceDetail('${jsq(b.inv)}')" class="w-full flex justify-between gap-2 text-[11px] bg-gray-900/70 rounded-lg px-2 py-1.5 hover:bg-gray-800 text-left">
                 <span class="truncate text-gray-200">${escAttr(b.inv)} · ${escAttr(b.name)}</span><span class="font-mono shrink-0 text-red-300">${shortMoney(b.unit)} &lt; vốn ${shortMoney(b.cost)}</span></button>`).join('')}</div></details>` : ''}
           </div>
         </div>
@@ -9237,7 +9486,7 @@ Gầm: 6 tháng hoặc 10.000 km
             <i class="fa-solid fa-chevron-down text-gray-400 text-xs"></i>
           </summary>
           <div class="px-3 pb-3 space-y-1">${A.noLabor.sort((a, b) => b.t - a.t).map(b => `
-            <button type="button" onclick="viewInvoiceDetail('${escAttr(b.id)}')" class="w-full flex items-center justify-between gap-2 text-xs bg-gray-900/70 hover:bg-gray-800 rounded-lg px-2.5 py-2 text-left">
+            <button type="button" onclick="viewInvoiceDetail('${jsq(b.id)}')" class="w-full flex items-center justify-between gap-2 text-xs bg-gray-900/70 hover:bg-gray-800 rounded-lg px-2.5 py-2 text-left">
               <span class="min-w-0 truncate"><b class="text-white">${escAttr(b.plate)}</b> <span class="text-gray-400">· ${escAttr(b.name)} · ${new Date(b.t).getDate()}/${new Date(b.t).getMonth() + 1}</span></span>
               <span class="font-mono text-amber-300 shrink-0">${formatMoney(b.total)} đ <i class="fa-solid fa-chevron-right text-[9px] text-gray-500 ml-1"></i></span>
             </button>`).join('')}
@@ -9813,12 +10062,13 @@ Gầm: 6 tháng hoặc 10.000 km
           du_ban_khoang_ngay: perDay > 0 ? Math.round(stock / perDay) : null,
           ngay_ban_gan_nhat: lastSale[p.id] ? new Date(lastSale[p.id]).toLocaleDateString('vi-VN') : 'chưa bán lần nào' };
         if (seeCost) o.von_dang_nam = Math.round(stock * (parseCurrencyNumber(p.costPrice) || 0));
+        o.ton_toi_thieu = stockMinOf(p);
         return o;
       };
       const out = { ky_tinh_toc_do_ban: DAYS + ' ngày gần nhất' };
       if (loai === 'sap_het' || loai === 'tong_quan') {
         out.sap_het = list.filter(p => (sales[p.id] || {}).qty > 0).map(row)
-          .filter(r => r.ton_kho <= 2 || (r.du_ban_khoang_ngay != null && r.du_ban_khoang_ngay < 21))
+          .filter(r => r.ton_kho <= r.ton_toi_thieu || (r.du_ban_khoang_ngay != null && r.du_ban_khoang_ngay < 21))
           .sort((a, b) => (a.du_ban_khoang_ngay ?? 0) - (b.du_ban_khoang_ngay ?? 0)).slice(0, 20);
       }
       if (loai === 'het_hang' || loai === 'tong_quan') {
@@ -10196,7 +10446,7 @@ Gầm: 6 tháng hoặc 10.000 km
         description: 'Thống kê phụ tùng/dịch vụ mà các xe CÙNG DÒNG đã thay tại xưởng (kèm tồn kho, giá), và sản phẩm trong kho có ghi tên dòng xe đó.',
         params: { dong_xe: ['string', 'Dòng xe, VD: Ranger Raptor, Xpander, Fortuner 2020'] }, required: ['dong_xe'] },
       { name: 'tim_kho', fn: aiToolSearchStock,
-        description: 'Tìm sản phẩm trong kho (tên, mã, tồn kho, giá bán). nhom: PHUOC, NHOT, BOTHANG, ROTUYN, GAM, KHAC.',
+        description: 'Tìm sản phẩm trong kho (tên, mã, tồn kho, giá bán). nhom: PHUOC, NHOT, BOTHANG, ROTUYN, GAM, LOC, KHAC.',
         params: { tu_khoa: ['string', 'Từ khóa, VD: nhot 5w30, tein, xpander'], nhom: ['string', 'Nhóm hàng (không bắt buộc)'], chi_con_hang: ['boolean', 'Chỉ lấy hàng còn tồn'] }, required: [] },
       { name: 'len_don_nhap', fn: aiToolDraftOrder,
         description: 'Điền nhanh phiếu tiếp nhận (tab 1) dạng NHÁP: thông tin xe + phụ tùng theo mã kho + tiền công. KHÔNG tự xuất hóa đơn. Chỉ gọi khi nhân viên yêu cầu lên đơn.',
@@ -10211,7 +10461,7 @@ Gầm: 6 tháng hoặc 10.000 km
         params: { ky: ['string', 'hom_nay | hom_qua | tuan_nay | tuan_truoc | 7_ngay | 30_ngay | thang_nay | thang_truoc | nam_nay | "10/2026"'], tu_ngay: ['string', 'dd/mm/yyyy (tuỳ chọn)'], den_ngay: ['string', 'dd/mm/yyyy (tuỳ chọn)'] }, required: [] },
       { name: 'phan_tich_kho', fn: aiToolStockAnalysis,
         description: 'Phân tích kho theo tốc độ bán 90 ngày: hàng sắp hết, hết hàng nhưng bán chạy, tồn lâu không bán (vốn đọng), gợi ý số lượng nên nhập.',
-        params: { loai: ['string', 'tong_quan | sap_het | het_hang | ton_lau | goi_y_nhap'], nhom: ['string', 'PHUOC, NHOT, BOTHANG, ROTUYN, GAM, KHAC (tuỳ chọn)'], so_ngay: ['number', 'Với ton_lau: số ngày không bán (mặc định 90)'], so_ngay_du_tru: ['number', 'Với goi_y_nhap: muốn đủ bán bao nhiêu ngày (mặc định 30)'] }, required: [] },
+        params: { loai: ['string', 'tong_quan | sap_het | het_hang | ton_lau | goi_y_nhap'], nhom: ['string', 'PHUOC, NHOT, BOTHANG, ROTUYN, GAM, LOC, KHAC (tuỳ chọn)'], so_ngay: ['number', 'Với ton_lau: số ngày không bán (mặc định 90)'], so_ngay_du_tru: ['number', 'Với goi_y_nhap: muốn đủ bán bao nhiêu ngày (mặc định 30)'] }, required: [] },
       { name: 'lich_su_ma_hang', fn: aiToolItemHistory,
         description: 'Lịch sử 1 mã hàng: nhật ký nhập/xuất/điều chỉnh kho và các lần bán gần đây.',
         params: { ma: ['string', 'Mã hàng'], tu_khoa: ['string', 'Hoặc tên sản phẩm'] }, required: [] },
@@ -10466,7 +10716,7 @@ Gầm: 6 tháng hoặc 10.000 km
             <div class="min-w-0"><div class="text-white font-semibold truncate">${aiEsc(d.ten)} <span class="text-[10px] text-gray-500">${/^Nhà/.test(d.loai) ? 'NPP' : 'Đại lý'}</span></div>
               <div class="text-[10px] text-gray-400">${d.chung_tu_con_no} chứng từ còn nợ${d.no_cu_nhat_so_ngay != null ? ' · cũ nhất ' + d.no_cu_nhat_so_ngay + ' ngày' : ''}</div></div>
             <div class="flex items-center gap-1 shrink-0"><span class="font-mono font-black ${/^Nhà/.test(d.loai) ? 'text-red-400' : 'text-emerald-400'}">${formatMoney(d.con_no)} đ</span>
-              <button onclick="toggleAiPanel(false); switchTab('tab-debt'); openDebtLedger('${aiEsc(d.key)}')" class="px-1.5 rounded bg-gray-800 hover:bg-gray-700 text-gray-200 border border-gray-700"><i class="fa-solid fa-book"></i></button></div>
+              <button onclick="toggleAiPanel(false); switchTab('tab-debt'); openDebtLedger('${jsq(d.key)}')" class="px-1.5 rounded bg-gray-800 hover:bg-gray-700 text-gray-200 border border-gray-700"><i class="fa-solid fa-book"></i></button></div>
           </div>`).join('');
         aiAppend(`<div class="w-full bg-gray-900 border border-orange-500/40 rounded-2xl p-3 text-xs">
           <div class="grid grid-cols-2 gap-1.5 mb-2 text-[10px]">
@@ -10488,7 +10738,7 @@ Gầm: 6 tháng hoặc 10.000 km
               <span class="flex items-center gap-1 shrink-0">
                 ${h.con_lai && /^Ghi nợ/.test(h.tinh_trang) ? `<span class="px-1.5 rounded bg-red-950 text-red-300 border border-red-500/30">Ghi nợ · còn ${formatMoney(h.con_lai)}</span>` : h.con_lai ? `<span class="px-1.5 rounded bg-amber-950 text-amber-300 border border-amber-500/30">Cọc ${formatMoney(h.tien_coc)} · còn ${formatMoney(h.con_lai)}</span>` : `<span class="px-1.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-500/30">Đủ${h.ngay_thanh_toan_du ? ' ' + aiEsc(h.ngay_thanh_toan_du) : ''}</span>`}
                 ${h.so_hd_thue ? `<span class="px-1.5 rounded bg-sky-950 text-sky-300 border border-sky-500/30 font-mono">HĐ ${aiEsc(h.so_hd_thue)}</span>` : `<span class="px-1.5 rounded bg-red-950 text-red-300 border border-red-500/30">Chưa xuất HĐ</span>`}
-                <button onclick="toggleAiPanel(false); viewInvoiceDetail('${aiEsc(h.ma_hd)}')" class="px-1.5 rounded bg-gray-800 hover:bg-gray-700 text-gray-200 border border-gray-700"><i class="fa-solid fa-eye"></i></button>
+                <button onclick="toggleAiPanel(false); viewInvoiceDetail('${jsq(h.ma_hd)}')" class="px-1.5 rounded bg-gray-800 hover:bg-gray-700 text-gray-200 border border-gray-700"><i class="fa-solid fa-eye"></i></button>
               </span>
             </div>
           </div>`).join('');
@@ -10521,7 +10771,7 @@ Gầm: 6 tháng hoặc 10.000 km
             ${hist}
             <div class="grid grid-cols-2 gap-1.5 mt-2.5">
               <button onclick="aiFillVehicle('${key}')" class="py-1.5 bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 rounded-lg font-bold"><i class="fa-solid fa-file-pen mr-1"></i>Điền vào phiếu</button>
-              <button onclick="toggleAiPanel(false); viewInvoiceDetail('${aiEsc(v.lich_su[0].ma_hd)}')" class="py-1.5 bg-gray-800 hover:bg-gray-700 text-gray-200 border border-gray-700 rounded-lg font-semibold"><i class="fa-solid fa-receipt mr-1"></i>HĐ gần nhất</button>
+              <button onclick="toggleAiPanel(false); viewInvoiceDetail('${jsq(v.lich_su[0].ma_hd)}')" class="py-1.5 bg-gray-800 hover:bg-gray-700 text-gray-200 border border-gray-700 rounded-lg font-semibold"><i class="fa-solid fa-receipt mr-1"></i>HĐ gần nhất</button>
             </div></div>`, 'w-full');
         });
         return;
@@ -10872,7 +11122,7 @@ Gầm: 6 tháng hoặc 10.000 km
       quoteTechs = quoteTechs.filter(id => members.some(m => m.id === id));
       wrap.innerHTML = members.map(m => {
         const on = quoteTechs.includes(m.id);
-        return `<button type="button" onclick="toggleQuoteTech('${escAttr(m.id)}')" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition active:scale-95 ${on ? 'bg-emerald-600 border-emerald-500 text-white shadow' : 'bg-gray-800 border-gray-700 text-gray-300 hover:text-white'}">${on ? '<i class="fa-solid fa-check mr-1"></i>' : ''}${esc(m.name)}</button>`;
+        return `<button type="button" onclick="toggleQuoteTech('${jsq(m.id)}')" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition active:scale-95 ${on ? 'bg-emerald-600 border-emerald-500 text-white shadow' : 'bg-gray-800 border-gray-700 text-gray-300 hover:text-white'}">${on ? '<i class="fa-solid fa-check mr-1"></i>' : ''}${esc(m.name)}</button>`;
       }).join('');
     }
     function toggleQuoteTech(id) {
@@ -11143,7 +11393,7 @@ Gầm: 6 tháng hoặc 10.000 km
         const chips = members.filter(m => m.active !== false).map(m => {
           const on = b.tech.ids.includes(m.id);
           const cls = on ? (b.tech.implicit ? 'bg-emerald-950 border-emerald-500/60 border-dashed text-emerald-300' : 'bg-emerald-600 border-emerald-500 text-white') : 'bg-gray-800 border-gray-700 text-gray-400 hover:text-white';
-          return `<button type="button" ${closed ? 'disabled' : `onclick="skpiToggleTech('${escAttr(b.inv.id)}','${escAttr(m.id)}')"`} title="${on && b.tech.implicit ? 'Tự lấy theo KTV tiếp nhận, bấm để xác nhận/sửa' : ''}" class="px-2 py-1 rounded-lg border text-[11px] font-semibold active:scale-95 ${cls}">${esc(m.name)}</button>`;
+          return `<button type="button" ${closed ? 'disabled' : `onclick="skpiToggleTech('${jsq(b.inv.id)}','${jsq(m.id)}')"`} title="${on && b.tech.implicit ? 'Tự lấy theo KTV tiếp nhận, bấm để xác nhận/sửa' : ''}" class="px-2 py-1 rounded-lg border text-[11px] font-semibold active:scale-95 ${cls}">${esc(m.name)}</button>`;
         }).join('');
         return `<div class="py-2 border-t border-gray-800 first:border-0">
           <div class="flex items-center justify-between gap-2 text-xs">
@@ -11240,7 +11490,7 @@ Gầm: 6 tháng hoặc 10.000 km
           <div class="space-y-1.5">
             ${D.members.map(m => { const isPct = m.bonusType === 'pct'; return `<div class="grid grid-cols-12 gap-1.5 items-center bg-gray-800/40 rounded-xl p-1.5">
               <input id="skpi-m-name-${m.id}" value="${escAttr(m.name)}" placeholder="Tên KTV" oninput="skpiMarkDirty()" class="col-span-6 sm:col-span-3 ${inp}">
-              <select id="skpi-m-uid-${m.id}" onchange="skpiPickAccount('${m.id}', this)" class="col-span-6 sm:col-span-3 ${inp}">${acctOpts(m.uid)}</select>
+              <select id="skpi-m-uid-${m.id}" onchange="skpiPickAccount('${jsq(m.id)}', this)" class="col-span-6 sm:col-span-3 ${inp}">${acctOpts(m.uid)}</select>
               <select id="skpi-m-type-${m.id}" onchange="skpiReadForm(); skpiMarkDirty(); renderSkpiSettings(true)" title="Kiểu thưởng" class="col-span-5 sm:col-span-2 ${inp}">
                 <option value="fixed" ${!isPct ? 'selected' : ''}>Tiền cố định</option>
                 <option value="pct" ${isPct ? 'selected' : ''}>% DT xưởng</option>
@@ -11250,7 +11500,7 @@ Gầm: 6 tháng hoặc 10.000 km
                 <span class="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-gray-500">${isPct ? '%' : 'đ'}</span>
               </div>
               <label class="col-span-2 sm:col-span-1 flex items-center justify-center gap-1 text-[10px] text-gray-400"><input type="checkbox" id="skpi-m-active-${m.id}" ${m.active !== false ? 'checked' : ''} onchange="skpiMarkDirty()"><span class="hidden sm:inline">Đang làm</span></label>
-              <button onclick="skpiRemoveMember('${m.id}')" class="col-span-1 text-gray-500 hover:text-red-400"><i class="fa-solid fa-trash-can text-xs"></i></button>
+              <button onclick="skpiRemoveMember('${jsq(m.id)}')" class="col-span-1 text-gray-500 hover:text-red-400"><i class="fa-solid fa-trash-can text-xs"></i></button>
             </div>`; }).join('') || '<p class="text-xs text-gray-500 italic">Chưa có KTV nào.</p>'}
           </div>
           <p class="text-[10px] text-gray-500 mt-1">Cột giữa: gắn với tài khoản đăng nhập để KTV tự xem KPI của mình. Mức thưởng: <b>Tiền cố định</b> (VD 2.000.000 đ) hoặc <b>% DT xưởng</b> (VD 0,5% doanh thu xưởng của tháng). Chỉ được nhận khi xưởng đạt KPI.</p>
@@ -11311,7 +11561,7 @@ Gầm: 6 tháng hoặc 10.000 km
     function skpiComebackBtn(inv) {
       if (!isAdminUser() || !inv || finIsShip(inv)) return '';
       const on = !!inv.comeback;
-      return `<button onclick="skpiToggleComeback('${escAttr(inv.id)}')" title="${on ? 'Bỏ đánh dấu xe quay lại' : 'Xe quay lại bảo hành do lỗi lắp đặt (trừ KPI KTV làm xe này)'}" class="w-7 h-7 ${on ? 'bg-red-950 text-red-300 border-red-500/50' : 'bg-gray-800 text-gray-400 border-gray-700 hover:text-red-300'} border rounded-lg flex items-center justify-center text-xs active:scale-95"><i class="fa-solid fa-rotate-left"></i></button>`;
+      return `<button onclick="skpiToggleComeback('${jsq(inv.id)}')" title="${on ? 'Bỏ đánh dấu xe quay lại' : 'Xe quay lại bảo hành do lỗi lắp đặt (trừ KPI KTV làm xe này)'}" class="w-7 h-7 ${on ? 'bg-red-950 text-red-300 border-red-500/50' : 'bg-gray-800 text-gray-400 border-gray-700 hover:text-red-300'} border rounded-lg flex items-center justify-center text-xs active:scale-95"><i class="fa-solid fa-rotate-left"></i></button>`;
     }
     function skpiToggleComeback(invId) {
       const inv = invoiceList.find(i => i.id === invId);
