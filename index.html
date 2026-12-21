@@ -403,6 +403,7 @@
                 <button onclick="filterInventorySelector('BOTHANG')" class="category-filter-btn px-2.5 py-1 bg-gray-800 text-gray-300 hover:bg-gray-700 rounded-lg font-medium shrink-0">Bố Thắng</button>
                 <button onclick="filterInventorySelector('ROTUYN')" class="category-filter-btn px-2.5 py-1 bg-gray-800 text-gray-300 hover:bg-gray-700 rounded-lg font-medium shrink-0">Rotuyn</button>
                 <button onclick="filterInventorySelector('GAM')" class="category-filter-btn px-2.5 py-1 bg-gray-800 text-gray-300 hover:bg-gray-700 rounded-lg font-medium shrink-0">Gầm</button>
+                <button onclick="filterInventorySelector('LOC')" class="category-filter-btn px-2.5 py-1 bg-gray-800 text-gray-300 hover:bg-gray-700 rounded-lg font-medium shrink-0">Lọc</button>
               </div>
 
               <!-- Ô TÌM PHỤ TÙNG -->
@@ -593,6 +594,10 @@
               </button>
               <button onclick="openModalAddInventory()" class="stock-manage-only px-2.5 py-1.5 bg-gray-800 hover:bg-gray-700 active:scale-95 text-amber-300 border border-amber-500/40 text-xs font-semibold rounded-xl shadow flex items-center gap-1 transition"><i class="fa-solid fa-box-open"></i><span>+ Mã Hàng Mới</span></button>
               <button onclick="openZaloModal()" class="admin-only px-2.5 py-1.5 bg-sky-700/80 hover:bg-sky-600 active:scale-95 text-white text-xs font-semibold rounded-xl shadow flex items-center gap-1 transition" title="Gửi tin vào nhóm Zalo đại lý"><i class="fa-solid fa-comment-dots"></i><span class="hidden sm:inline">Zalo Đại Lý</span></button>
+              <button onclick="triggerImportInventory()" class="admin-only px-2.5 py-1.5 bg-sky-700/80 hover:bg-sky-600 active:scale-95 text-white text-xs font-semibold rounded-xl shadow flex items-center gap-1 transition" title="Nhập danh sách mã hàng / bảng giá từ file Excel">
+                <i class="fa-solid fa-file-import"></i><span class="hidden sm:inline">Nhập Excel</span>
+              </button>
+              <input type="file" id="import-inventory-input" accept=".xlsx,.xls,.csv" class="hidden" onchange="importInventoryFromExcel(event)">
               <button id="btn-export-inventory-trigger" onclick="exportInventoryToExcel()" class="stock-manage-only px-2.5 py-1.5 bg-emerald-700/80 hover:bg-emerald-600 active:scale-95 text-white text-xs font-semibold rounded-xl shadow flex items-center gap-1 transition">
                 <i class="fa-solid fa-file-excel"></i><span class="hidden sm:inline">Xuất Kho</span>
               </button>
@@ -1224,6 +1229,7 @@ Gầm: 6 tháng hoặc 10.000 km
               <option value="BOTHANG">Bố Thắng / Đĩa Phanh</option>
               <option value="ROTUYN">Rotuyn & Cao su gầm</option>
               <option value="GAM">Hệ thống gầm / Càng A</option>
+              <option value="LOC">Lọc (nhớt, gió, điều hòa, hộp số)</option>
               <option value="KHAC">Phụ tùng khác</option>
             </select>
           </div>
@@ -3088,7 +3094,7 @@ Gầm: 6 tháng hoặc 10.000 km
     const debInventorySearch = debounce(() => renderInventoryTable(), 120);
     const debCustomerSearch = debounce(() => renderCustomerAndReports(), 120);
 
-    const CAT_LABELS = { PHUOC: 'phuoc nang cap bao duong', NHOT: 'nhot dau bao duong', BOTHANG: 'bo thang dia phanh', ROTUYN: 'rotuyn cao su gam', GAM: 'he thong gam cang a', KHAC: 'phu tung khac' };
+    const CAT_LABELS = { PHUOC: 'phuoc nang cap bao duong', NHOT: 'nhot dau bao duong', BOTHANG: 'bo thang dia phanh', ROTUYN: 'rotuyn cao su gam', GAM: 'he thong gam cang a', LOC: 'loc nhot loc gio loc dieu hoa loc hop so loc nhien lieu', KHAC: 'phu tung khac' };
 
     function makeHay(parts) {
       const arr = parts.filter(Boolean).map(String);
@@ -6270,6 +6276,99 @@ Gầm: 6 tháng hoặc 10.000 km
       renderInventoryTable();
       populateInventorySelector('ALL');
       closeInventoryModal();
+    }
+
+    // ===== NHẬP MÃ HÀNG / BẢNG GIÁ TỪ EXCEL (chỉ Chủ Xưởng) =====
+    // Cột đọc được (giống file Xuất Kho): Mã Hàng, Tên Chi Tiết Phụ Tùng, Nhóm Hàng, Đơn Vị Tính, Giá Nhập, Giá Bán Lẻ, Giá Đại Lý (tuỳ chọn).
+    // KHÔNG đụng tới số tồn kho: mã mới vào kho với tồn 0 (tăng tồn qua Phiếu Nhập); mã đã có chỉ cập nhật giá.
+    const INV_IMPORT_CATS = ['PHUOC', 'NHOT', 'BOTHANG', 'ROTUYN', 'GAM', 'LOC', 'KHAC'];
+    function triggerImportInventory() {
+      if (!isAdminUser()) { showNotification('Chỉ Chủ Xưởng được nhập kho từ Excel!', 'warning'); return; }
+      if (typeof XLSX === 'undefined') { showNotification('Thư viện Sheet chưa sẵn sàng, vui lòng tải lại trang!', 'warning'); return; }
+      const inp = document.getElementById('import-inventory-input');
+      if (inp) inp.click();
+    }
+    function parseInventoryWorkbook(wb) {
+      const H = s => normText(String(s == null ? '' : s).replace(/\*/g, '')).replace(/\s+/g, ' ').trim();
+      let rows = null, hi = -1;
+      for (const sn of wb.SheetNames) {
+        const r = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, raw: true, defval: '' });
+        const idx = r.slice(0, 10).findIndex(row => row.some(c => /^ma hang/.test(H(c))) && row.some(c => /^ten/.test(H(c))));
+        if (idx >= 0) { rows = r; hi = idx; break; }
+      }
+      if (!rows) return null;
+      const head = rows[hi].map(H);
+      const col = re => head.findIndex(h => re.test(h));
+      const C = { id: col(/^ma hang/), name: col(/^ten/), cat: col(/^nhom/), unit: col(/^don vi|^dvt/), cost: col(/^gia nhap|^gia von/), price: col(/^gia ban/), dealer: col(/^gia dai ly|^gia si/) };
+      const txt = v => String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
+      const num = v => typeof v === 'number' ? Math.round(v) : (parseCurrencyNumber(v) || 0);
+      const out = [], seen = new Set(), dupInFile = [];
+      rows.slice(hi + 1).forEach(row => {
+        const id = normInvCode(txt(row[C.id])).replace(/[.#$\[\]\/]/g, '-');
+        const name = txt(row[C.name]);
+        if (!id || !name) return;
+        if (seen.has(id)) { dupInFile.push(id); return; }
+        seen.add(id);
+        let cat = C.cat >= 0 ? txt(row[C.cat]).toUpperCase() : '';
+        if (INV_IMPORT_CATS.indexOf(cat) < 0) cat = 'KHAC';
+        out.push({ id: id, name: name, cat: cat, unit: (C.unit >= 0 && txt(row[C.unit])) || 'Cái',
+          costPrice: C.cost >= 0 ? num(row[C.cost]) : 0, price: C.price >= 0 ? num(row[C.price]) : 0,
+          dealerPrice: C.dealer >= 0 ? num(row[C.dealer]) : 0 });
+      });
+      return { items: out, dupInFile: dupInFile };
+    }
+    function importInventoryFromExcel(event) {
+      const file = event.target.files && event.target.files[0];
+      event.target.value = '';
+      if (!file) return;
+      if (!isAdminUser()) { showNotification('Chỉ Chủ Xưởng được nhập kho từ Excel!', 'warning'); return; }
+      const reader = new FileReader();
+      reader.onload = e => {
+        let parsed;
+        try { parsed = parseInventoryWorkbook(XLSX.read(new Uint8Array(e.target.result), { type: 'array' })); }
+        catch (err) { showNotification('Không đọc được file Excel này!', 'error'); return; }
+        if (!parsed || !parsed.items.length) { showNotification('Không tìm thấy cột "Mã Hàng" và "Tên" trong file!', 'warning'); return; }
+        const items = parsed.items;
+        const isOld = it => invCodeTaken(it.id, null);
+        const nNew = items.filter(it => !isOld(it)).length, nOld = items.length - nNew;
+        showConfirmModal(
+          'Nhập Mã Hàng Từ Excel',
+          `Đọc được ${items.length} mã hàng: ${nNew} mã MỚI sẽ được thêm vào kho với tồn = 0 (nhập tồn bằng Phiếu Nhập khi hàng về), ` +
+          `${nOld} mã ĐÃ CÓ chỉ được cập nhật Giá nhập / Giá bán${items.some(i => i.dealerPrice) ? ' / Giá đại lý' : ''} (giữ nguyên tên, đơn vị, tồn kho).` +
+          (parsed.dupInFile.length ? ` Bỏ qua ${parsed.dupInFile.length} dòng trùng mã trong file: ${parsed.dupInFile.slice(0, 5).join(', ')}.` : ''),
+          async () => {
+            if (!cloudWritable(['garage/inventory', 'garage/stockLogs'])) return;
+            let added = 0, updated = 0;
+            const res = await cloudUpdateList('garage/inventory', list => {
+              added = 0; updated = 0;
+              const fresh = [];
+              items.forEach(it => {
+                const k = normInvCode(it.id);
+                const t = list.find(p => p && (normInvCode(p.id) === k || convertToArray(p.oldCodes, []).some(c => normInvCode(c) === k)));
+                if (t) {
+                  let ch = false;
+                  if (it.costPrice > 0 && t.costPrice !== it.costPrice) { t.costPrice = it.costPrice; ch = true; }
+                  if (it.price > 0 && t.price !== it.price) { t.price = it.price; ch = true; }
+                  if (it.dealerPrice > 0 && (parseCurrencyNumber(t.dealerPrice) || 0) !== it.dealerPrice) { t.dealerPrice = it.dealerPrice; ch = true; }
+                  if (ch) updated++;
+                } else {
+                  const n = { id: it.id, name: it.name, cat: it.cat, unit: it.unit, costPrice: it.costPrice, price: it.price, stock: 0 };
+                  if (it.dealerPrice > 0) n.dealerPrice = it.dealerPrice;
+                  fresh.push(n); added++;
+                }
+              });
+              list.unshift.apply(list, fresh);
+              return list;
+            });
+            if (res === false) return;
+            logStockEvent('DIEUCHINH', 'EXCEL', 'Nhập mã hàng từ Excel (' + file.name + ')', 'Mã', 0, 0, `Thêm ${added} mã mới (tồn 0), cập nhật giá ${updated} mã đã có`);
+            renderInventoryTable();
+            populateInventorySelector('ALL');
+            showNotification(`Đã nhập Excel: thêm ${added} mã mới, cập nhật giá ${updated} mã.`, 'success');
+          }
+        );
+      };
+      reader.readAsArrayBuffer(file);
     }
 
     function deleteInventoryItem(id) {
@@ -10196,7 +10295,7 @@ Gầm: 6 tháng hoặc 10.000 km
         description: 'Thống kê phụ tùng/dịch vụ mà các xe CÙNG DÒNG đã thay tại xưởng (kèm tồn kho, giá), và sản phẩm trong kho có ghi tên dòng xe đó.',
         params: { dong_xe: ['string', 'Dòng xe, VD: Ranger Raptor, Xpander, Fortuner 2020'] }, required: ['dong_xe'] },
       { name: 'tim_kho', fn: aiToolSearchStock,
-        description: 'Tìm sản phẩm trong kho (tên, mã, tồn kho, giá bán). nhom: PHUOC, NHOT, BOTHANG, ROTUYN, GAM, KHAC.',
+        description: 'Tìm sản phẩm trong kho (tên, mã, tồn kho, giá bán). nhom: PHUOC, NHOT, BOTHANG, ROTUYN, GAM, LOC, KHAC.',
         params: { tu_khoa: ['string', 'Từ khóa, VD: nhot 5w30, tein, xpander'], nhom: ['string', 'Nhóm hàng (không bắt buộc)'], chi_con_hang: ['boolean', 'Chỉ lấy hàng còn tồn'] }, required: [] },
       { name: 'len_don_nhap', fn: aiToolDraftOrder,
         description: 'Điền nhanh phiếu tiếp nhận (tab 1) dạng NHÁP: thông tin xe + phụ tùng theo mã kho + tiền công. KHÔNG tự xuất hóa đơn. Chỉ gọi khi nhân viên yêu cầu lên đơn.',
@@ -10211,7 +10310,7 @@ Gầm: 6 tháng hoặc 10.000 km
         params: { ky: ['string', 'hom_nay | hom_qua | tuan_nay | tuan_truoc | 7_ngay | 30_ngay | thang_nay | thang_truoc | nam_nay | "10/2026"'], tu_ngay: ['string', 'dd/mm/yyyy (tuỳ chọn)'], den_ngay: ['string', 'dd/mm/yyyy (tuỳ chọn)'] }, required: [] },
       { name: 'phan_tich_kho', fn: aiToolStockAnalysis,
         description: 'Phân tích kho theo tốc độ bán 90 ngày: hàng sắp hết, hết hàng nhưng bán chạy, tồn lâu không bán (vốn đọng), gợi ý số lượng nên nhập.',
-        params: { loai: ['string', 'tong_quan | sap_het | het_hang | ton_lau | goi_y_nhap'], nhom: ['string', 'PHUOC, NHOT, BOTHANG, ROTUYN, GAM, KHAC (tuỳ chọn)'], so_ngay: ['number', 'Với ton_lau: số ngày không bán (mặc định 90)'], so_ngay_du_tru: ['number', 'Với goi_y_nhap: muốn đủ bán bao nhiêu ngày (mặc định 30)'] }, required: [] },
+        params: { loai: ['string', 'tong_quan | sap_het | het_hang | ton_lau | goi_y_nhap'], nhom: ['string', 'PHUOC, NHOT, BOTHANG, ROTUYN, GAM, LOC, KHAC (tuỳ chọn)'], so_ngay: ['number', 'Với ton_lau: số ngày không bán (mặc định 90)'], so_ngay_du_tru: ['number', 'Với goi_y_nhap: muốn đủ bán bao nhiêu ngày (mặc định 30)'] }, required: [] },
       { name: 'lich_su_ma_hang', fn: aiToolItemHistory,
         description: 'Lịch sử 1 mã hàng: nhật ký nhập/xuất/điều chỉnh kho và các lần bán gần đây.',
         params: { ma: ['string', 'Mã hàng'], tu_khoa: ['string', 'Hoặc tên sản phẩm'] }, required: [] },
