@@ -1,0 +1,14 @@
+{
+  "name": "drshockvn-rules-test",
+  "private": true,
+  "type": "module",
+  "description": "Kiểm tra Firebase Realtime Database Rules theo từng vai trò",
+  "scripts": {
+    "test": "firebase emulators:exec --only database --project demo-drshock \"node rules.test.mjs\""
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^5.0.0",
+    "firebase": "^12.0.0",
+    "firebase-tools": "^14.0.0"
+  }
+}
